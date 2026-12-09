@@ -592,7 +592,7 @@ textarea:focus-visible {
   z-index: 40;
   display: flex;
   align-items: stretch;
-  justify-content: space-between;
+  justify-content: flex-end;
   width: 100%;
   height: 68px;
   padding: 0 var(--content-pad);
@@ -1123,11 +1123,8 @@ textarea:focus-visible {
 }
 
 .hero-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(300px, .92fr);
-  align-items: center;
-  gap: clamp(26px, 4vw, 62px);
-  padding: 34px 34px 29px;
+  display: block;
+  padding: 34px 34px 31px;
 }
 
 .hero-balance {
@@ -1460,6 +1457,19 @@ textarea:focus-visible {
 
 .hero-stat--accent:hover .hero-stat-link svg {
   transform: translate(2px, -2px);
+}
+
+.hero-stat--apply .hero-stat-value {
+  font-family: var(--font-sans);
+  font-size: clamp(21px, 1.9vw, 28px);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.hero-stat--apply .hero-stat-link {
+  gap: 5px;
+  font-size: 7.5px;
+  letter-spacing: .05em;
 }
 
 /* --------------------------------------------------------------------------
@@ -3672,11 +3682,7 @@ textarea:focus-visible {
   }
 
   .topbar {
-    justify-content: space-between;
-  }
-
-  .topbar-left {
-    margin-right: auto;
+    justify-content: flex-end;
   }
 
   .intro {
@@ -3768,10 +3774,6 @@ textarea:focus-visible {
 }
 
 @media (max-width: 900px) {
-  .clock {
-    display: none;
-  }
-
   .topbar-divider {
     display: none;
   }
@@ -7612,6 +7614,7 @@ textarea:focus-visible {
 }
 
 
+
   </style>
 </head>
 <body>
@@ -7662,11 +7665,6 @@ textarea:focus-visible {
         </span>
       </a>
 
-      <div class="rail-rule">
-        <span>EFB / TERMINAL 04</span>
-        <i aria-hidden="true"></i>
-      </div>
-
       <nav class="rail-nav">
         <a class="nav-link is-active" href="#overview" data-nav="overview" aria-current="page" title="总览">
           <span class="nav-index" aria-hidden="true">01</span>
@@ -7709,21 +7707,6 @@ textarea:focus-visible {
 
     <div class="main-shell">
       <header class="topbar">
-        <div class="topbar-left">
-          <span class="signal-dot" aria-hidden="true"></span>
-          <span class="topbar-status" id="topbar-network">联合清算网络</span>
-          <span class="topbar-code" id="topbar-node">NODE 07 / ONLINE</span>
-        </div>
-
-        <div class="topbar-ticker" aria-label="银行公告">
-          <span class="ticker-label">公告</span>
-          <span id="ticker-announcement">第 04 清算周期运行平稳</span>
-          <i aria-hidden="true">/</i>
-          <span id="ticker-rate">周利率 0.80%</span>
-          <i aria-hidden="true">/</i>
-          <span id="ticker-review">平均审批 3 个工作日</span>
-        </div>
-
         <div class="topbar-right">
           <a class="admin-entry" href="#admin" id="admin-entry" aria-label="进入管理端" title="进入管理端">
           <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2.2l6 2.7v5.2c0 3.6-2.4 6.4-6 7.7-3.6-1.3-6-4.1-6-7.7V4.9l6-2.7Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7.2 9.9l1.9 1.9 3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
@@ -7735,14 +7718,6 @@ textarea:focus-visible {
               <span id="live-date">2026.12.09</span>
               <b id="live-time">13:08:21</b>
             </time>
-          </div>
-          <span class="topbar-divider" aria-hidden="true"></span>
-          <div class="account-chip">
-            <span class="account-avatar" id="account-avatar" aria-hidden="true">04</span>
-            <span class="account-copy">
-              <b id="account-name">调度员 042</b>
-              <em id="account-meta">TIER A / VL-0420</em>
-            </span>
           </div>
         </div>
       </header>
@@ -7799,54 +7774,6 @@ textarea:focus-visible {
               </div>
             </div>
 
-            <div class="hero-chart">
-              <div class="chart-head">
-                <div class="chart-title">
-                  <span>AVAILABLE POSITION</span>
-                  <b>7 日资金水位</b>
-                </div>
-                <div class="chart-value" id="chart-headline">48.26<span>M</span></div>
-              </div>
-              <svg class="chart-svg" id="chart-svg" viewBox="0 0 480 148" preserveAspectRatio="none" role="img" aria-label="近七日资金水位由 4418 万上升至 4826 万调度券">
-                <defs>
-                  <linearGradient id="chart-area-gradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#e8c94b" stop-opacity=".25"/>
-                    <stop offset="100%" stop-color="#e8c94b" stop-opacity="0"/>
-                  </linearGradient>
-                  <pattern id="chart-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <line x1="0" y1="0" x2="0" y2="7" stroke="#e8c94b" stroke-opacity=".14" stroke-width="1"/>
-                  </pattern>
-                </defs>
-                <g class="chart-grid" aria-hidden="true">
-                  <line x1="0" y1="20" x2="480" y2="20"/>
-                  <line x1="0" y1="60" x2="480" y2="60"/>
-                  <line x1="0" y1="100" x2="480" y2="100"/>
-                  <line x1="0" y1="140" x2="480" y2="140"/>
-                  <line x1="80" y1="0" x2="80" y2="148"/>
-                  <line x1="160" y1="0" x2="160" y2="148"/>
-                  <line x1="240" y1="0" x2="240" y2="148"/>
-                  <line x1="320" y1="0" x2="320" y2="148"/>
-                  <line x1="400" y1="0" x2="400" y2="148"/>
-                </g>
-                <path class="chart-baseline" id="chart-baseline" d="M0 122H480" stroke-dasharray="3 5"/>
-                <path class="chart-area" id="chart-area" d="M0 118 C34 116 55 105 80 104 S132 116 160 103 S211 82 240 86 S292 69 320 74 S384 50 400 48 S452 45 480 36 L480 148 L0 148 Z" fill="url(#chart-area-gradient)"/>
-                <path class="chart-area-hatch" id="chart-area-hatch" d="M0 118 C34 116 55 105 80 104 S132 116 160 103 S211 82 240 86 S292 69 320 74 S384 50 400 48 S452 45 480 36 L480 148 L0 148 Z" fill="url(#chart-hatch)" opacity=".55"/>
-                <path class="chart-line" id="chart-line" d="M0 118 C34 116 55 105 80 104 S132 116 160 103 S211 82 240 86 S292 69 320 74 S384 50 400 48 S452 45 480 36"/>
-                <g class="chart-points" id="chart-points" aria-hidden="true">
-                  <circle cx="0" cy="118" r="2.2"/>
-                  <circle cx="80" cy="104" r="2.2"/>
-                  <circle cx="160" cy="103" r="2.2"/>
-                  <circle cx="240" cy="86" r="2.2"/>
-                  <circle cx="320" cy="74" r="2.2"/>
-                  <circle cx="400" cy="48" r="2.2"/>
-                  <circle cx="480" cy="36" r="3.5" class="chart-point--now"/>
-                </g>
-                <line class="chart-now-line" id="chart-now-line" x1="480" y1="16" x2="480" y2="148"/>
-              </svg>
-              <div class="chart-axis" id="chart-axis" aria-hidden="true">
-                <span>12.03</span><span>12.04</span><span>12.05</span><span>12.06</span><span>12.07</span><span>12.08</span><span>12.09</span>
-              </div>
-            </div>
           </div>
 
           <div class="hero-stats">
@@ -7865,10 +7792,10 @@ textarea:focus-visible {
               <span class="hero-stat-value"><span class="stat-number" id="stat-reserve" data-count="2140000">2,140,000</span><small>DC</small></span>
               <span class="hero-stat-index" aria-hidden="true">A / 03</span>
             </div>
-            <a class="hero-stat hero-stat--accent" href="#apply">
-              <span class="hero-stat-label"><span id="stat-credit-label">我的授信额度</span> <em>MY CREDIT LINE</em></span>
-              <span class="hero-stat-value"><span class="stat-number" id="stat-credit" data-count="500000">500,000</span><small>DC</small></span>
-              <span class="hero-stat-link">立即申请 <svg aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+            <a class="hero-stat hero-stat--accent hero-stat--apply" href="#apply" aria-label="立即申请借款">
+              <span class="hero-stat-label"><span>借款申请</span> <em>NEW APPLICATION</em></span>
+              <span class="hero-stat-value">立即申请</span>
+              <span class="hero-stat-link">进入申请表单 <svg aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
             </a>
           </div>
         </section>
@@ -8395,7 +8322,7 @@ textarea:focus-visible {
                 <p class="eyebrow">LIQUIDITY &amp; IDENTITY</p>
                 <h2>资金与账户</h2>
               </div>
-              <span class="admin-panel-meta">核心头寸 / 账户身份 / 资金水位</span>
+              <span class="admin-panel-meta">核心头寸 / 账户身份</span>
             </header>
 
             <div class="admin-panel-body">
@@ -8458,7 +8385,7 @@ textarea:focus-visible {
                     </label>
                   </div>
                 </div>
-                <p class="admin-field-note">公开页的第四个头寸卡片为个人授信额度，数值在上方「核心资金数据」中修改。</p>
+                <p class="admin-field-note">个人授信额度仍保留在数据中，但公开主页的第四张卡片已改为「立即申请」入口，不再展示该数值。</p>
               </fieldset>
 
               <fieldset class="admin-fieldset">
@@ -11305,6 +11232,7 @@ textarea:focus-visible {
     syncNavigation();
   }, { once: true });
 })();
+
 
 
 
