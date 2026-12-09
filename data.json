@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-09T07:41:01.853Z",
+  "savedAt": "2026-12-09T07:42:04.026Z",
   "data": {
     "operator": {
       "name": "调度员 042",
@@ -14,8 +14,8 @@
       "announcement": "第 04 清算周期运行平稳"
     },
     "overview": {
-      "total": 48260000,
-      "deltaPercent": 9.2,
+      "total": 100000,
+      "deltaPercent": 0,
       "portfolioId": "EFB-04-7701",
       "creditLine": 500000,
       "stats": [
