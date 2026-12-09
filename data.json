@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-09T10:36:39.504Z",
+  "savedAt": "2026-12-09T10:37:11.201Z",
   "data": {
     "operator": {
       "name": "1",
@@ -60,16 +60,16 @@
         "borrowerId": "001",
         "company": "LEMOICE",
         "companyCode": "LEMO",
-        "amount": 2000000,
+        "amount": 3200000,
         "term": 8,
         "rate": 0.01,
         "repaid": 0,
         "progress": 0,
         "status": "normal",
         "period": "1",
-        "nextDue": "12/15",
+        "nextDue": "2026.12.15",
         "nextPayment": 0,
-        "signed": "2026.12.09",
+        "signed": "2026.12.08",
         "purpose": "新人贷款"
       }
     ],
