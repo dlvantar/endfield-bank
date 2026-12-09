@@ -8812,7 +8812,7 @@ textarea:focus-visible {
   const CLOUD_BRANCH = 'main';
   const CLOUD_DATA_PATH = 'data.json';
   const CLOUD_REPO_SLUG = `${CLOUD_OWNER}/${CLOUD_REPO}`;
-  const CLOUD_RAW_URL = `https://raw.githubusercontent.com/${CLOUD_OWNER}/${CLOUD_REPO}/${CLOUD_BRANCH}/${CLOUD_DATA_PATH}`;
+  const CLOUD_DATA_URL = new URL(CLOUD_DATA_PATH, window.location.href).href;
   const CLOUD_API_URL = `https://api.github.com/repos/${CLOUD_OWNER}/${CLOUD_REPO}/contents/${CLOUD_DATA_PATH}`;
   const CLOUD_REQUEST_TIMEOUT = 8000;
 
@@ -10124,7 +10124,7 @@ textarea:focus-visible {
   }
 
   async function fetchCloudState() {
-    const response = await cloudFetchWithTimeout(`${CLOUD_RAW_URL}?v=${Date.now()}`, {
+    const response = await cloudFetchWithTimeout(`${CLOUD_DATA_URL}?v=${Date.now()}`, {
       cache: 'no-store',
       headers: { Accept: 'application/json' }
     });
