@@ -6,7 +6,7 @@
 
 ## 数据如何保持一致
 
-- 公开页面启动时从 `raw.githubusercontent.com/dlvantar/endfield-bank/main/data.json` 读取云端数据；所有访客看到的是同一份 JSON。
+- 公开页面启动时从同源的 `data.json` 读取云端数据；所有访客看到的是同一份 JSON。GitHub Pages 会在 data.json 更新后自动重新部署。
 - 管理端（页面右上角「管理端」）的「保存并发布」会通过 GitHub Contents API 把完整数据写回本仓库的 `data.json`。
 - 写入需要一个**细粒度 GitHub Token**，只保存在当前页面会话中，不会写入仓库：
   1. 打开 <https://github.com/settings/personal-access-tokens/new>。
@@ -20,3 +20,4 @@
 管理端门禁是纯前端验证，页面源码包含验证算法，因此它只是演示门禁，不是服务端鉴权。真正的写入保护来自上面的 GitHub Token；Token 不进入公开页面。
 
 公开数据中的所有贷款、金额和账户均为演示数据，修改会立即影响所有访客看到的页面。
+
