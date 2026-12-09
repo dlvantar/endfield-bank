@@ -2621,6 +2621,73 @@ textarea:focus-visible {
   transform: translateX(2px);
 }
 
+.form-botcheck {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.form-mail-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  line-height: 1.65;
+}
+
+.form-mail-note span {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.submit-status {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--accent);
+  background: rgba(232, 201, 75, .12);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.65;
+}
+
+.submit-status.is-success {
+  border-left-color: var(--green);
+  background: rgba(47, 98, 72, .08);
+  color: var(--green-deep, #2f6248);
+}
+
+.submit-status.is-error {
+  border-left-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger-deep, #8b2f24);
+}
+
+.submit-status.is-pending {
+  border-left-color: var(--accent-strong);
+}
+
+.submit-button:disabled {
+  cursor: wait;
+  opacity: .66;
+}
+
+.submit-button.is-sending .submit-icon {
+  animation: submit-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes submit-pulse {
+  0%, 100% { opacity: .42; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(2px); }
+}
+
 /* --------------------------------------------------------------------------
    Repayment estimate panel
    -------------------------------------------------------------------------- */
@@ -7615,6 +7682,7 @@ textarea:focus-visible {
 
 
 
+
   </style>
 </head>
 <body>
@@ -7955,6 +8023,7 @@ textarea:focus-visible {
               </div>
 
               <form id="loan-form" novalidate>
+                <input type="checkbox" name="botcheck" id="botcheck" class="form-botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="form-alert" id="form-alert" role="alert" hidden>
                   <span aria-hidden="true">!</span>
                   <p>请检查标记的资料后重新提交。</p>
@@ -8031,6 +8100,8 @@ textarea:focus-visible {
                     <span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span>
                   </button>
                 </div>
+                <p class="form-mail-note"><span aria-hidden="true">///</span> 提交后将通过 Web3Forms 加密邮件送达银行审核邮箱。</p>
+                <p class="submit-status" id="submit-status" role="status" aria-live="polite" hidden></p>
               </form>
             </div>
 
@@ -8702,7 +8773,7 @@ textarea:focus-visible {
         <span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span>
         <p class="eyebrow">EFB CREDIT DESK / RECEIPT</p>
         <h2 id="success-title">申请已进入审核队列</h2>
-        <p class="success-lede" id="success-lede">资料已加密归档，联合信用委员会将在 3 个工作日内完成核验。</p>
+        <p class="success-lede" id="success-lede">申请已通过邮件送达银行审核邮箱，联合信用委员会将在 3 个工作日内完成核验。</p>
 
         <dl class="receipt">
           <div><dt>申请编号</dt><dd id="receipt-id">—</dd></div>
@@ -8717,7 +8788,7 @@ textarea:focus-visible {
           <button type="button" class="button button--ghost" data-close>继续浏览</button>
           <button type="button" class="button button--ink" id="submit-another">再提交一份</button>
         </div>
-        <p class="modal-fineprint">演示环境：申请不会发送至任何真实系统。</p>
+        <p class="modal-fineprint">本页面通过 Web3Forms 将申请发送至银行审核邮箱。请勿在申请中填写真实敏感信息。</p>
       </div>
     </div>
   </dialog>
@@ -8742,6 +8813,10 @@ textarea:focus-visible {
   const CLOUD_DATA_URL = new URL(CLOUD_DATA_PATH, window.location.href).href;
   const CLOUD_API_URL = `https://api.github.com/repos/${CLOUD_OWNER}/${CLOUD_REPO}/contents/${CLOUD_DATA_PATH}`;
   const CLOUD_REQUEST_TIMEOUT = 8000;
+
+  const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
+  const WEB3FORMS_ACCESS_KEY = 'a05fb9e5-054b-4fe2-a19d-33fd2a3016ef';
+  const WEB3FORMS_TIMEOUT = 20000;
 
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
   const formatRate = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2);
@@ -9338,7 +9413,7 @@ textarea:focus-visible {
     setText('estimate-note', application.estimateNote);
     setText('review-note-text', application.reviewNote);
     setText('avg-processing-time', `${Number(application.avgProcessingDays).toFixed(1)} DAYS`);
-    setText('success-lede', `资料已加密归档，联合信用委员会将在 ${formatNumber(application.reviewDays)} 个工作日内完成核验。`);
+    setText('success-lede', `申请已通过邮件送达银行审核邮箱，联合信用委员会将在 ${formatNumber(application.reviewDays)} 个工作日内完成核验。`);
 
     renderTermOptions(application);
     renderQuickAmounts(application);
@@ -9560,6 +9635,13 @@ textarea:focus-visible {
   const formAlert = $('#form-alert');
   const successDialog = $('#success-dialog');
   const submitAnother = $('#submit-another');
+  const submitButton = form ? form.querySelector('.submit-button') : null;
+  const submitButtonTitle = submitButton ? submitButton.querySelector('.submit-copy b') : null;
+  const submitButtonSubtitle = submitButton ? submitButton.querySelector('.submit-copy em') : null;
+  const submitStatus = $('#submit-status');
+  const botcheckInput = $('#botcheck');
+
+  let mailSending = false;
 
   const errorMap = {
     username: { input: usernameInput, error: $('#username-error') },
@@ -9774,6 +9856,7 @@ textarea:focus-visible {
     renderQuickAmounts(application);
     if (amountInput) amountInput.value = formatNumber(application.defaultAmount);
     clearAllErrors();
+    setSubmitStatus('');
     updateReasonCount();
     updateActiveAmountChip();
     selectTerm(currentTerm);
@@ -9843,24 +9926,115 @@ textarea:focus-visible {
     return `EFB-${year}${month}-${serial}`;
   }
 
-  function showApplicationReceipt(data) {
+  function buildApplicationReceipt(data) {
     const rate = weeklyRate();
     const interest = data.amount * rate * (currentTerm + 1) / 2;
     const total = data.amount + interest;
     const usage = Math.round((data.amount / creditLine()) * 100);
-    const applicationId = makeApplicationId();
 
-    setText('receipt-id', applicationId);
+    return {
+      applicationId: makeApplicationId(),
+      term: currentTerm,
+      rate,
+      total,
+      usage,
+      submittedAt: new Date()
+    };
+  }
+
+  function showApplicationReceipt(data, receipt) {
+    setText('receipt-id', receipt.applicationId);
     setText('receipt-user', data.username);
     setText('receipt-amount', `${formatNumber(data.amount)} DC`);
-    setText('receipt-term', `${currentTerm} 周`);
-    setText('receipt-total', `${formatNumber(total)} DC`);
-    setText('receipt-usage', `${usage}%`);
-    setText('success-lede', `资料已加密归档，联合信用委员会将在 ${formatNumber(state.application.reviewDays)} 个工作日内完成核验。`);
+    setText('receipt-term', `${receipt.term} 周`);
+    setText('receipt-total', `${formatNumber(receipt.total)} DC`);
+    setText('receipt-usage', `${receipt.usage}%`);
+    setText('success-lede', `申请已通过邮件送达银行审核邮箱，联合信用委员会将在 ${formatNumber(state.application.reviewDays)} 个工作日内完成核验。`);
 
     if (successDialog) {
       successDialog.showModal();
       syncBodyLock();
+    }
+  }
+
+  function setSubmitStatus(message, tone = 'pending') {
+    if (!submitStatus) return;
+    submitStatus.hidden = !message;
+    submitStatus.classList.remove('is-pending', 'is-success', 'is-error');
+    if (message) submitStatus.classList.add(`is-${tone}`);
+    submitStatus.textContent = message;
+  }
+
+  function setMailSubmitting(submitting) {
+    if (submitButton) {
+      submitButton.disabled = submitting;
+      submitButton.classList.toggle('is-sending', submitting);
+      submitButton.setAttribute('aria-busy', String(submitting));
+    }
+    if (submitButtonTitle) submitButtonTitle.textContent = submitting ? '正在发送申请…' : '提交借款申请';
+    if (submitButtonSubtitle) submitButtonSubtitle.textContent = submitting ? 'SENDING VIA SECURE MAIL' : 'SUBMIT APPLICATION';
+    if (form) form.setAttribute('aria-busy', String(submitting));
+  }
+
+  async function sendApplicationEmail(data, receipt) {
+    const accessKey = String(WEB3FORMS_ACCESS_KEY || '').trim();
+    if (!accessKey || accessKey.startsWith('REPLACE_WITH')) {
+      throw new Error('邮件服务尚未配置，暂时无法提交申请。');
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), WEB3FORMS_TIMEOUT);
+    const payload = {
+      access_key: accessKey,
+      subject: `[EFB] 借款申请 ${receipt.applicationId} · ${data.username} · ${formatNumber(data.amount)} DC`,
+      from_name: '终末地联合结算银行 · 借款申请',
+      botcheck: false,
+      '申请编号': receipt.applicationId,
+      '申请人': data.username,
+      '公司代码': data.company,
+      '贷款金额': `${formatNumber(data.amount)} DC`,
+      '还款期': `${receipt.term} 周`,
+      '周利率': `${formatRate(state.application.weeklyRate)}%`,
+      '预计总还款': `${formatNumber(receipt.total)} DC`,
+      '申请理由': data.reason,
+      '提交时间': formatSavedAt(receipt.submittedAt.toISOString()),
+      '来源页面': window.location.href.split('#')[0],
+      '协议确认': '已阅读并同意'
+    };
+
+    try {
+      const response = await fetch(WEB3FORMS_ENDPOINT, {
+        method: 'POST',
+        mode: 'cors',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      let result = null;
+      try {
+        result = await response.json();
+      } catch (error) {
+        // The status-specific message below handles non-JSON responses.
+      }
+
+      if (response.status === 429) throw new Error('提交过于频繁，请稍后再试。');
+      if (!response.ok || !result || result.success !== true) {
+        const message = result && (result.message || result.error) ? (result.message || result.error) : `邮件服务返回 HTTP ${response.status}`;
+        throw new Error(message);
+      }
+
+      return result;
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error('邮件服务响应超时，请稍后重试。');
+      if (error instanceof TypeError) throw new Error('无法连接邮件服务，请检查网络后重试。');
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
     }
   }
 
@@ -9921,11 +10095,38 @@ textarea:focus-visible {
   }
 
   if (form) {
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (mailSending) return;
+
       const data = validateForm();
       if (!data) return;
-      showApplicationReceipt(data);
+
+      // Hidden honeypot: bots that fill/check every field are silently ignored.
+      if (botcheckInput && botcheckInput.checked) return;
+
+      const receipt = buildApplicationReceipt(data);
+      mailSending = true;
+      setSubmitStatus('正在通过 Web3Forms 发送申请…', 'pending');
+      setMailSubmitting(true);
+
+      try {
+        await sendApplicationEmail(data, receipt);
+        setSubmitStatus('申请已发送至银行审核邮箱。', 'success');
+        showApplicationReceipt(data, receipt);
+      } catch (error) {
+        const message = error.message || '邮件发送失败，请稍后重试。';
+        setSubmitStatus(`发送失败：${message}`, 'error');
+        submitStatus?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+        if (formAlert) {
+          formAlert.hidden = false;
+          const alertMessage = formAlert.querySelector('p');
+          if (alertMessage) alertMessage.textContent = '申请未能发送，请检查网络后重试。';
+        }
+      } finally {
+        mailSending = false;
+        setMailSubmitting(false);
+      }
     });
   }
 
@@ -11232,6 +11433,7 @@ textarea:focus-visible {
     syncNavigation();
   }, { once: true });
 })();
+
 
 
 
