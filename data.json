@@ -1,0 +1,130 @@
+﻿{
+  "version": 2,
+  "savedAt": "2026-12-09T07:13:56.964Z",
+  "data": {
+    "operator": {
+      "name": "调度员 042",
+      "accountId": "VL-0420",
+      "tier": "A",
+      "avatar": "04",
+      "cycle": "04 / 2026",
+      "cycleRegion": "Q4 · TALOS REGION",
+      "networkStatus": "联合清算网络",
+      "node": "07",
+      "announcement": "第 04 清算周期运行平稳"
+    },
+    "overview": {
+      "total": 48260000,
+      "deltaPercent": 9.2,
+      "portfolioId": "EFB-04-7701",
+      "creditLine": 500000,
+      "stats": [
+        {
+          "label": "可调度余额",
+          "value": 31240000
+        },
+        {
+          "label": "冻结头寸",
+          "value": 14880000
+        },
+        {
+          "label": "风险准备金",
+          "value": 2140000
+        }
+      ],
+      "chart": {
+        "values": [
+          44.18,
+          45.02,
+          44.76,
+          46.31,
+          45.84,
+          47.52,
+          48.26
+        ],
+        "dates": [
+          "12.03",
+          "12.04",
+          "12.05",
+          "12.06",
+          "12.07",
+          "12.08",
+          "12.09"
+        ]
+      }
+    },
+    "contracts": [
+      {
+        "id": "LN-2610-0142",
+        "borrower": "苏禾",
+        "borrowerId": "VL-2210",
+        "company": "苍岭矿业联合体",
+        "companyCode": "GR-MINING / C-0714",
+        "amount": 320000,
+        "term": 7,
+        "rate": 0.8,
+        "repaid": 214400,
+        "progress": 67,
+        "status": "normal",
+        "period": "第 5 / 7 期",
+        "nextDue": "2026.12.15",
+        "nextPayment": 34300,
+        "signed": "2026.10.18",
+        "purpose": "露天矿区勘探设备升级与冬季运输线的周转金。"
+      },
+      {
+        "id": "LN-2611-0088",
+        "borrower": "伊森·V",
+        "borrowerId": "VL-1907",
+        "company": "第七码运输",
+        "companyCode": "S7-LOGISTICS / C-1148",
+        "amount": 180000,
+        "term": 5,
+        "rate": 0.8,
+        "repaid": 75600,
+        "progress": 42,
+        "status": "due",
+        "period": "第 3 / 5 期",
+        "nextDue": "2026.12.11",
+        "nextPayment": 37200,
+        "signed": "2026.11.06",
+        "purpose": "开辟第七码至苍白原的短途货运专线，用于车组维护与燃料储备。"
+      },
+      {
+        "id": "LN-2609-0207",
+        "borrower": "沈矾",
+        "borrowerId": "VL-3142",
+        "company": "白塔制造联合体",
+        "companyCode": "WT-MFG / C-2206",
+        "amount": 95000,
+        "term": 10,
+        "rate": 0.8,
+        "repaid": 83600,
+        "progress": 88,
+        "status": "normal",
+        "period": "第 9 / 10 期",
+        "nextDue": "2026.12.20",
+        "nextPayment": 9850,
+        "signed": "2026.09.28",
+        "purpose": "精密构件生产线的临时扩产，以及上游合金材料采购。"
+      }
+    ],
+    "application": {
+      "weeklyRate": 0.8,
+      "minAmount": 50000,
+      "maxAmount": 500000,
+      "defaultAmount": 300000,
+      "termOptions": [
+        5,
+        7,
+        9,
+        10
+      ],
+      "defaultTerm": 9,
+      "reviewDays": 3,
+      "avgProcessingDays": 3.2,
+      "reviewNote": "审核结果将在 3 个工作日内通过站内信送达。",
+      "estimateNote": "试算采用等额本金、剩余本金计息，仅供申请参考。实际利率与额度以审批结果为准。"
+    }
+  }
+}
