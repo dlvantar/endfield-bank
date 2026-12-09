@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-09T09:35:51.960Z",
+  "savedAt": "2026-12-09T09:36:32.329Z",
   "data": {
     "operator": {
       "name": "1",
@@ -74,7 +74,7 @@
       }
     ],
     "application": {
-      "weeklyRate": 0.01,
+      "weeklyRate": 1,
       "minAmount": 100000,
       "maxAmount": 2000000,
       "defaultAmount": 1000000,
