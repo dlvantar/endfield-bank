@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-09T07:47:16.190Z",
+  "savedAt": "2026-12-09T09:35:51.960Z",
   "data": {
     "operator": {
       "name": "1",
@@ -53,9 +53,28 @@
         ]
       }
     },
-    "contracts": [],
+    "contracts": [
+      {
+        "id": "YFHDLSD",
+        "borrower": "Lemoice",
+        "borrowerId": "001",
+        "company": "LEMOICE",
+        "companyCode": "LEMO",
+        "amount": 2000000,
+        "term": 8,
+        "rate": 0.01,
+        "repaid": 0,
+        "progress": 0,
+        "status": "normal",
+        "period": "1",
+        "nextDue": "12/15",
+        "nextPayment": 0,
+        "signed": "2026.12.09",
+        "purpose": "新人贷款"
+      }
+    ],
     "application": {
-      "weeklyRate": 0.8,
+      "weeklyRate": 0.01,
       "minAmount": 100000,
       "maxAmount": 2000000,
       "defaultAmount": 1000000,
