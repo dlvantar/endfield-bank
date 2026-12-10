@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-09T15:15:00.127Z",
+  "savedAt": "2026-12-10T15:21:16.801Z",
   "data": {
     "operator": {
       "name": "1",
@@ -21,7 +21,7 @@
       "stats": [
         {
           "label": "可调度余额",
-          "value": 1000000
+          "value": 5000000
         },
         {
           "label": "提丰DPS",
