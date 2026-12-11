@@ -157,7 +157,7 @@
                 <div class="consent-row" id="deposit-consent-row"><label class="consent-label" for="deposit-consent"><input type="checkbox" id="deposit-consent" name="consent" required aria-required="true" aria-describedby="consent-error"><span class="check-box" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><span>I have read and agree to the <span class="consent-link">Joint Clearing Demand Deposit Terms</span>, and confirm that the information provided is accurate.</span></label><p class="field-error" id="consent-error"></p></div>
 
                 <div class="form-actions"><p class="form-note"><span aria-hidden="true">///</span> <span>The demand certificate is issued after funds verification; weekly interest accrues from the value date.</span></p><button type="submit" class="submit-button"><span class="submit-copy"><b>Submit Deposit</b><em>SUBMIT DEPOSIT</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button></div>
-                <p class="form-mail-note"><span aria-hidden="true">///</span> Submissions are added to the review queue and a notification email is sent through Web3Forms.</p>
+                <p class="form-mail-note"><span aria-hidden="true">///</span> Submissions are added to the review queue; Supabase triggers the notification email.</p>
                 <p class="submit-status" id="deposit-submit-status" role="status" aria-live="polite" hidden></p>
               </form>
             </div>
@@ -175,7 +175,7 @@
 
           <div class="process-strip" aria-label="Deposit issuance process"><div class="process-step"><span class="process-index">01</span><span class="process-copy"><b>Submit</b><em>SUBMIT</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">02</span><span class="process-copy"><b>Verify funds</b><em>VERIFY</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">03</span><span class="process-copy"><b>Issue certificate</b><em>ISSUE</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">04</span><span class="process-copy"><b>Weekly accrual</b><em>WEEKLY</em></span><i aria-hidden="true">→</i></div><div class="process-note"><span>Verification</span><b>T+1</b></div></div>
 
-          <div class="deposit-terms"><h3>Demand deposit notes</h3><p>This page is a visual and interaction demo for Endfield Settlement Bank. The <span id="deposit-terms-rate">2.00%</span> weekly demand deposit rate is illustrative and does not constitute a real deposit, investment or yield promise. Interest accrues weekly and funds remain available for withdrawal.</p><p>All submissions are delivered to the bank review inbox through Web3Forms. Do not enter real account passwords or other sensitive credentials in the notes field.</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
+          <div class="deposit-terms"><h3>Demand deposit notes</h3><p>This page is a visual and interaction demo for Endfield Settlement Bank. The <span id="deposit-terms-rate">2.00%</span> weekly demand deposit rate is illustrative and does not constitute a real deposit, investment or yield promise. Interest accrues weekly and funds remain available for withdrawal.</p><p>All submissions are stored in the Supabase review queue and trigger a backend email notification. Do not enter real account passwords or other sensitive credentials in the notes field.</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
         </section>
 
         <footer class="page-footer"><div class="footer-brand"><b>ENDFIELD SETTLEMENT BANK</b><span>Endfield Settlement Bank · Joint Clearing Network Node 07</span></div><div class="footer-grid" aria-hidden="true"></div><p class="footer-disclaimer">This page is a visual and interaction demo. All data is fictional and does not constitute real deposit, lending or investment advice. Amounts are in Dispatch Credit (DC).</p><div class="footer-meta"><span>© 2026 EFB</span><span>SECURE / AES-256</span></div></footer>
@@ -188,12 +188,12 @@
       <div class="success-top"><span class="eyebrow">DEPOSIT INSTRUCTION RECEIVED</span><button type="button" class="modal-close modal-close--light" data-close aria-label="Close deposit receipt"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
       <div class="success-body"><span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><p class="eyebrow">EFB DEPOSIT DESK / RECEIPT</p><h2 id="deposit-success-title">Demand Deposit Instruction Received</h2><p class="success-lede" id="deposit-success-lede">Your demand deposit instruction is in the bank review queue. Certificate issuance follows review within 2 business days.</p>
         <dl class="receipt"><div><dt>Certificate ID</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>Depositor</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>Settlement account</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>Principal</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>Weekly rate</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>Estimated weekly interest</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>Value date</dt><dd id="deposit-receipt-value-date">—</dd></div></dl>
-        <div class="success-actions"><button type="button" class="button button--ghost" data-close>Continue browsing</button><button type="button" class="button button--ink" id="deposit-submit-another">Open another</button></div><p class="modal-fineprint">This page sends deposit details to the bank review inbox through Web3Forms. Do not submit real sensitive information.</p>
+        <div class="success-actions"><button type="button" class="button button--ghost" data-close>Continue browsing</button><button type="button" class="button button--ink" id="deposit-submit-another">Open another</button></div><p class="modal-fineprint">Deposits are stored in the Supabase review queue and the notification email is sent by the Supabase backend. Do not submit real sensitive information.</p>
       </div>
     </div>
   </dialog>
 
   <script src="./supabase-config.js?v=1"></script>
-  <script src="./deposit.js?v=5"></script>
+  <script src="./deposit.js?v=6"></script>
 </body>
 </html>
