@@ -158,7 +158,7 @@
                 <div class="consent-row" id="deposit-consent-row"><label class="consent-label" for="deposit-consent"><input type="checkbox" id="deposit-consent" name="consent" required aria-required="true" aria-describedby="consent-error"><span class="check-box" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><span>本人已阅读并同意<span class="consent-link">《联合清算活期存单条款》</span>，并确认以上信息真实有效。</span></label><p class="field-error" id="consent-error"></p></div>
 
                 <div class="form-actions"><p class="form-note"><span aria-hidden="true">///</span> <span>活期存单将在资金核验后开立，周利息自起息日起计算。</span></p><button type="submit" class="submit-button"><span class="submit-copy"><b>提交存单</b><em>SUBMIT DEPOSIT</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button></div>
-                <p class="form-mail-note"><span aria-hidden="true">///</span> 提交后将写入银行审核队列，并同步发送邮件通知。</p>
+                <p class="form-mail-note"><span aria-hidden="true">///</span> 提交后将写入银行审核队列，并由 Supabase 触发邮件通知。</p>
                 <p class="submit-status" id="deposit-submit-status" role="status" aria-live="polite" hidden></p>
               </form>
             </div>
@@ -176,7 +176,7 @@
 
           <div class="process-strip" aria-label="存单开立流程"><div class="process-step"><span class="process-index">01</span><span class="process-copy"><b>提交存单</b><em>SUBMIT</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">02</span><span class="process-copy"><b>资金核验</b><em>VERIFY</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">03</span><span class="process-copy"><b>签发存单</b><em>ISSUE</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">04</span><span class="process-copy"><b>每周计息</b><em>WEEKLY</em></span><i aria-hidden="true">→</i></div><div class="process-note"><span>核验时效</span><b>T+1</b></div></div>
 
-          <div class="deposit-terms"><h3>活期存单说明</h3><p>本页面为终末地联合结算银行的视觉与交互演示。活期存单周利率 <span id="deposit-terms-rate">2.00%</span> 为示意数据，不构成真实存款、投资或收益承诺。利息按周计算，资金可随时支取，具体以最终存单条款为准。</p><p>所有提交将通过 Web3Forms 发送至银行审核邮箱。请勿在备注中填写真实账户密码或其他敏感凭证。</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
+          <div class="deposit-terms"><h3>活期存单说明</h3><p>本页面为终末地联合结算银行的视觉与交互演示。活期存单周利率 <span id="deposit-terms-rate">2.00%</span> 为示意数据，不构成真实存款、投资或收益承诺。利息按周计算，资金可随时支取，具体以最终存单条款为准。</p><p>所有提交将写入 Supabase 审核队列，并由 Supabase 后端触发邮件通知。请勿在备注中填写真实账户密码或其他敏感凭证。</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
         </section>
 
         <footer class="page-footer"><div class="footer-brand"><b>ENDFIELD SETTLEMENT BANK</b><span>终末地联合结算银行 · 联合清算网络节点 07</span></div><div class="footer-grid" aria-hidden="true"></div><p class="footer-disclaimer">本页面为视觉与交互演示，数据均为虚构，不构成真实存款、借贷或投资建议。所有金额以调度券（DC）计。</p><div class="footer-meta"><span>© 2026 EFB</span><span>SECURE / AES-256</span></div></footer>
@@ -189,12 +189,12 @@
       <div class="success-top"><span class="eyebrow">DEPOSIT INSTRUCTION RECEIVED</span><button type="button" class="modal-close modal-close--light" data-close aria-label="关闭存单回执"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
       <div class="success-body"><span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><p class="eyebrow">EFB DEPOSIT DESK / RECEIPT</p><h2 id="deposit-success-title">活期存单申请已提交</h2><p class="success-lede" id="deposit-success-lede">活期存单申请已进入银行审核队列，核验后将在 2 个工作日内完成存单开立。</p>
         <dl class="receipt"><div><dt>存单编号</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>存款人</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>结算账户</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>存入金额</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>周利率</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>每周预计收益</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>起息日</dt><dd id="deposit-receipt-value-date">—</dd></div></dl>
-        <div class="success-actions"><button type="button" class="button button--ghost" data-close>继续浏览</button><button type="button" class="button button--ink" id="deposit-submit-another">再开一张</button></div><p class="modal-fineprint">本页面通过 Web3Forms 将存单信息发送至银行审核邮箱。请勿提交真实敏感信息。</p>
+        <div class="success-actions"><button type="button" class="button button--ghost" data-close>继续浏览</button><button type="button" class="button button--ink" id="deposit-submit-another">再开一张</button></div><p class="modal-fineprint">存单将写入 Supabase 审核队列，并由 Supabase 后端发送邮件通知。请勿提交真实敏感信息。</p>
       </div>
     </div>
   </dialog>
 
   <script src="./supabase-config.js?v=1"></script>
-  <script src="./deposit.js?v=5"></script>
+  <script src="./deposit.js?v=6"></script>
 </body>
 </html>
