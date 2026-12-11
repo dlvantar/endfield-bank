@@ -1,0 +1,10 @@
+/*
+ * Public Supabase client configuration.
+ * The publishable key is safe to expose; Row Level Security protects all data.
+ */
+window.EFB_SUPABASE = Object.freeze({
+  url: 'https://qydnwxnpcmroktxcpgjf.supabase.co',
+  key: 'sb_publishable_-ht-WuXT7ZnwoyjnZRkk5A_7M3YRNZ6',
+  settingsTable: 'deposit_settings',
+  depositsTable: 'deposits'
+});
