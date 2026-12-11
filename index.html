@@ -7728,6 +7728,7 @@ textarea:focus-visible {
   color: var(--ink);
 }
 </style>
+  <script src="./supabase-config.js?v=1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳转至主要内容</a>
@@ -8318,13 +8319,13 @@ textarea:focus-visible {
           </form>
 
           <div class="gate-actions">
-            <span class="gate-external"><svg aria-hidden="true"><use href="#i-key"></use></svg><span>独立程序 / <b>EndfieldKeygen.exe</b></span></span>
+            <span class="gate-external"><svg aria-hidden="true"><use href="#i-key"></use></svg><span>独立程序 / <b>EndfieldKeygen-Secure.html</b></span></span>
             <a href="#overview">返回公开主页</a>
           </div>
 
           <div class="gate-demo-note">
             <span aria-hidden="true">!</span>
-            <p>密钥生成器已从网页端移除。请使用独立程序 <b>EndfieldKeygen</b> 获取密钥；网页端仅保留验证入口。该演示校验不构成真实服务端鉴权。</p>
+            <p>请使用本地 <b>EndfieldKeygen-Secure.html</b> 获取当前周期的 32 位密钥。密钥由 Supabase 服务端验证，网页源码不包含密钥算法或密钥。</p>
           </div>
         </section>
       </div>
@@ -11086,70 +11087,14 @@ textarea:focus-visible {
 
   const ACCESS_KEY_PERIOD_SECONDS = 120;
   const ACCESS_KEY_PERIOD_MS = ACCESS_KEY_PERIOD_SECONDS * 1000;
-  const ACCESS_KEY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  const ACCESS_KEY_SECRET = 'EFB-TALOS-07::ADMIN-TOKEN::V1::A7F3C9';
-
-  let accessKeySlot = null;
-  let accessKeyValue = '';
-  let accessKeyRemaining = ACCESS_KEY_PERIOD_SECONDS;
   let gateGrantTimer = 0;
 
-  function hashAccessSeed(value) {
-    let hash = 2166136261 >>> 0;
-    for (let index = 0; index < value.length; index += 1) {
-      hash ^= value.charCodeAt(index);
-      hash = Math.imul(hash, 16777619);
-    }
-    hash ^= hash >>> 16;
-    hash = Math.imul(hash, 2246822507);
-    hash ^= hash >>> 13;
-    hash = Math.imul(hash, 3266489909);
-    hash ^= hash >>> 16;
-    return hash >>> 0;
-  }
-
-  function createAccessRandom(seed) {
-    let state = seed >>> 0;
-    return function random() {
-      state = (state + 0x6D2B79F5) >>> 0;
-      let value = state;
-      value = Math.imul(value ^ value >>> 15, value | 1);
-      value ^= value + Math.imul(value ^ value >>> 7, value | 61);
-      return ((value ^ value >>> 14) >>> 0) / 4294967296;
-    };
-  }
-
-  function generateAccessKey(slot) {
-    let seed = hashAccessSeed(`${ACCESS_KEY_SECRET}|${slot}|EFB`);
-    seed = (seed ^ Math.imul(slot + 1, 2654435761)) >>> 0;
-    const random = createAccessRandom(seed);
-    let key = '';
-
-    for (let index = 0; index < 32; index += 1) {
-      key += ACCESS_KEY_ALPHABET[Math.floor(random() * ACCESS_KEY_ALPHABET.length)];
-    }
-
-    return key;
-  }
-
-  function getAccessKeyState(now = Date.now()) {
+  function getGateWindowState(now = Date.now()) {
     const slot = Math.floor(now / ACCESS_KEY_PERIOD_MS);
     const expiresAt = (slot + 1) * ACCESS_KEY_PERIOD_MS;
-    let rotated = false;
-
-    if (slot !== accessKeySlot) {
-      rotated = accessKeySlot !== null;
-      accessKeySlot = slot;
-      accessKeyValue = generateAccessKey(slot);
-    }
-
-    accessKeyRemaining = Math.max(1, Math.ceil((expiresAt - now) / 1000));
-
     return {
-      key: accessKeyValue,
       slot,
-      remaining: accessKeyRemaining,
-      rotated
+      remaining: Math.max(1, Math.ceil((expiresAt - now) / 1000))
     };
   }
 
@@ -11211,7 +11156,7 @@ textarea:focus-visible {
   }
 
   function updateGateCountdown() {
-    const state = getAccessKeyState();
+    const state = getGateWindowState();
     const countdown = String(state.remaining).padStart(3, '0');
     const progress = `${(state.remaining / ACCESS_KEY_PERIOD_SECONDS) * 100}%`;
     const slotLabel = `WINDOW ${String(state.slot).slice(-8)}`;
@@ -11221,39 +11166,66 @@ textarea:focus-visible {
     if (gateSlot) gateSlot.textContent = slotLabel;
   }
 
-  function handleGateSubmit(event) {
+  async function handleGateSubmit(event) {
     event.preventDefault();
     clearGateError();
 
     const entered = normalizeAccessKey(gateInput?.value || '');
-    const current = getAccessKeyState();
 
     if (entered.length !== 32) {
       rejectGate(`请输入完整的 32 位密钥。当前已输入 ${entered.length} 位。`);
       return;
     }
 
-    if (entered !== current.key) {
-      rejectGate('密钥错误或已过期。请启动独立密钥生成器获取当前周期内的密钥。');
+    const config = window.EFB_SUPABASE;
+    if (!config || !config.url || !config.key) {
+      rejectGate('Supabase 配置缺失，暂时无法验证管理密钥。');
       return;
     }
 
-    adminAuthorized = true;
-    setGateStatus('granted', 'ACCESS GRANTED');
+    const label = gateSubmit?.querySelector('.gate-submit-copy b');
     if (gateSubmit) {
       gateSubmit.disabled = true;
-      gateSubmit.classList.add('is-granted');
-      const label = gateSubmit.querySelector('.gate-submit-copy b');
-      if (label) label.textContent = '验证通过';
+      if (label) label.textContent = '正在验证…';
     }
+    setGateStatus('idle', 'VERIFYING KEY');
 
-    window.clearTimeout(gateGrantTimer);
-    gateGrantTimer = window.setTimeout(() => {
-      if (!adminAuthorized) return;
-      openAdminView();
-      resetGateForm();
-      showAdminToast('访问验证通过，管理端已解锁。');
-    }, reducedMotion ? 80 : 320);
+    try {
+      const response = await fetch(`${config.url}/rest/v1/rpc/admin_verify_key`, {
+        method: 'POST',
+        headers: {
+          apikey: config.key,
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ candidate_key: entered })
+      });
+      let allowed = null;
+      try { allowed = await response.json(); } catch (error) {}
+      if (!response.ok || allowed !== true) throw new Error('invalid key');
+
+      adminAuthorized = true;
+      setGateStatus('granted', 'ACCESS GRANTED');
+      if (gateSubmit) {
+        gateSubmit.disabled = true;
+        gateSubmit.classList.add('is-granted');
+        if (label) label.textContent = '验证通过';
+      }
+
+      window.clearTimeout(gateGrantTimer);
+      gateGrantTimer = window.setTimeout(() => {
+        if (!adminAuthorized) return;
+        openAdminView();
+        resetGateForm();
+        showAdminToast('密钥验证通过，管理端已解锁。');
+      }, reducedMotion ? 80 : 320);
+    } catch (error) {
+      if (gateSubmit) {
+        gateSubmit.disabled = false;
+        if (label) label.textContent = '验证并进入管理端';
+      }
+      rejectGate('密钥错误或已过期。请使用本地 EndfieldKeygen-Secure 获取当前周期的密钥。');
+    }
   }
 
   if (gateInput) {
