@@ -26,3 +26,9 @@
 - 邮件包含申请编号、申请人、公司代码、金额、期限、利率、预计总还款、用途和提交时间。
 - Web3Forms 免费额度为 250 封/月。如果没有收到邮件，请检查垃圾箱，并将 `web3forms.com` 加入安全发件人。
 - 表单包含隐藏的 honeypot 字段做基础防垃圾；公开演示页不建议收集真实敏感信息。若 Access Key 被滥用，可在 Web3Forms 后台重新生成并替换 `index.html` 中的 key。
+## 中文 / English
+
+- 中文主页：<https://dlvantar.github.io/endfield-bank/>
+- English public page：<https://dlvantar.github.io/endfield-bank/en.html>
+- 两种语言顶栏都提供切换入口；英文页只包含公开页面，不包含管理端。
+- 公开页面字体整体放大约 15%，管理端保持中文界面。
