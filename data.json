@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-11T14:44:20.552Z",
+  "savedAt": "2026-12-11T15:10:20.615Z",
   "data": {
     "operator": {
       "name": "1",
@@ -62,7 +62,7 @@
         "companyCode": "LEMO",
         "amount": 3200000,
         "term": 8,
-        "rate": 0.01,
+        "rate": 1,
         "repaid": 0,
         "progress": 0,
         "status": "normal",
