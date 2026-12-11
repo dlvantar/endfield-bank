@@ -7710,7 +7710,24 @@ textarea:focus-visible {
 
 
 
-  </style>
+  
+.footer-deposit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: .04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-deposit-link:hover {
+  color: var(--ink);
+}
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳转至主要内容</a>
@@ -8065,7 +8082,7 @@ textarea:focus-visible {
                   </div>
                   <div class="field">
                     <label for="company"><span>公司代码 <i class="required" aria-hidden="true">*</i></span><em class="label-en">COMPANY CODE</em></label>
-                    <input id="company" name="company" type="text" placeholder="例：YLG / 俣伦" autocomplete="organization" maxlength="48" required aria-required="true" aria-describedby="company-error">
+                    <input id="company" name="company" type="text" placeholder="例：NF-07 / 北境重工" autocomplete="organization" maxlength="48" required aria-required="true" aria-describedby="company-error">
                     <p class="field-error" id="company-error"></p>
                   </div>
                 </div>
@@ -8195,6 +8212,7 @@ textarea:focus-visible {
           <div class="footer-brand">
             <b>ENDFIELD SETTLEMENT BANK</b>
             <span id="footer-bank-line">终末地联合结算银行 · 联合清算网络节点 07</span>
+            <a class="footer-deposit-link" href="./deposit.html">定期存单 / TERM DEPOSIT ↗</a>
           </div>
           <div class="footer-grid" aria-hidden="true"></div>
           <p class="footer-disclaimer">本页面为视觉与交互演示，数据均为虚构，不构成真实借贷或投资建议。所有金额以调度券（DC）计。</p>
