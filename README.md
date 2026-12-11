@@ -40,7 +40,7 @@
 - 两个主页页脚分别提供「活期存单 / DEMAND DEPOSIT」和「Demand Deposits」入口。
 - 固定周利率 **2.00%**，不提供存期选择；所有存单均为活期存单，按周计息、可随时支取。
 - 起存 100,000 DC，单笔上限 10,000,000 DC；页面试算每周预计收益。
-- 存单申请写入 Supabase `deposits` 表，并同步通过 Web3Forms 发送邮件；表单不收集联系邮箱。
+- 存单申请写入 Supabase `deposits` 表；邮件通知由 Supabase 数据库触发器调用 Resend 发送，不再使用 Web3Forms。表单不收集联系邮箱。
 - 利率为演示数据，可在 `deposit.js` 的 `WEEKLY_RATE` 中调整。
 - 存款管理端：<https://dlvantar.github.io/endfield-bank/deposit-admin.html>
 
@@ -49,3 +49,5 @@
 - 公开存单页从 deposit_settings 读取产品参数；保存设置后下一次打开页面生效。
 - 密钥登录需要先在 Supabase SQL Editor 执行 [supabase-key-admin.sql](https://dlvantar.github.io/endfield-bank/supabase-key-admin.sql)，为管理端启用受限的 RLS 访问策略。
 - 登录入口：<https://dlvantar.github.io/endfield-bank/deposit-admin.html>
+- 存款邮件通知需要执行 [supabase-email-notify.sql](https://dlvantar.github.io/endfield-bank/supabase-email-notify.sql)，并在其中填写 Resend API Key 与收件邮箱；需要启用 pg_net。
+- Resend 的 onboarding@resend.dev 测试发件人只能发送到 Resend 账户注册邮箱；其他收件地址需要先验证域名。
