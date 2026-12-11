@@ -7939,3 +7939,36 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.deposit-fixed-rate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 92px;
+  padding: 12px 13px;
+  border: 1px solid var(--line-strong);
+  background: rgba(232, 201, 75, .1);
+}
+
+.deposit-fixed-rate b {
+  color: var(--ink);
+  font-family: var(--font-tech);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+
+.deposit-fixed-rate > span {
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: .06em;
+}
+
+.deposit-fixed-rate p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.6;
+}
