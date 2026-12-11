@@ -32,3 +32,11 @@
 - English public page：<https://dlvantar.github.io/endfield-bank/en.html>
 - 两种语言顶栏都提供切换入口；英文页只包含公开页面，不包含管理端。
 - 公开页面字体整体放大约 15%，管理端保持中文界面。
+## 定期存单 / Term Deposits
+
+- 中文存款页：<https://dlvantar.github.io/endfield-bank/deposit.html>
+- English deposit page：<https://dlvantar.github.io/endfield-bank/deposit-en.html>
+- 两个主页页脚都已加入「定期存单 / TERM DEPOSIT」入口。
+- 存单申请通过 Web3Forms 发送至银行审核邮箱；表单中的联系邮箱会作为邮件的 Reply-To。
+- 存期 4 / 8 / 12 / 26 周，周利率分别为 0.18% / 0.24% / 0.32% / 0.45%，为演示数据；可在 `deposit.js` 中调整。
+- 公开存款页不包含管理端，管理端仍只在中文主页。
