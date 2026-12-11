@@ -133,7 +133,7 @@
         </section>
 
         <section class="section" id="open" aria-labelledby="open-title">
-          <header class="section-head"><span class="section-number" aria-hidden="true">02</span><div class="section-heading"><p class="eyebrow">OPEN DEMAND DEPOSIT / 存单开立</p><h2 id="open-title">填写存单资料</h2></div><div class="section-side"><span class="live-inline">CERTIFICATE / EFB-DP</span><p>活期存单将在资金核验后开立，电子存单发送至联系邮箱。</p></div></header>
+          <header class="section-head"><span class="section-number" aria-hidden="true">02</span><div class="section-heading"><p class="eyebrow">OPEN DEMAND DEPOSIT / 存单开立</p><h2 id="open-title">填写存单资料</h2></div><div class="section-side"><span class="live-inline">CERTIFICATE / EFB-DP</span><p>活期存单将在资金核验后开立，相关状态由银行后台记录。</p></div></header>
 
           <div class="application-panel">
             <div class="application-form-wrap">
@@ -146,8 +146,6 @@
                   <div class="field"><label for="depositor"><span>存款人 <i class="required" aria-hidden="true">*</i></span><em class="label-en">DEPOSITOR</em></label><input id="depositor" name="depositor" type="text" autocomplete="name" maxlength="48" required aria-required="true" placeholder="个人姓名或联合体名称" aria-describedby="depositor-error"><p class="field-error" id="depositor-error"></p></div>
                   <div class="field"><label for="deposit-account"><span>结算账户 <i class="required" aria-hidden="true">*</i></span><em class="label-en">SETTLEMENT ACCOUNT</em></label><input id="deposit-account" name="account" type="text" autocomplete="off" maxlength="48" required aria-required="true" placeholder="账户编号或公司代码" aria-describedby="account-error"><p class="field-error" id="account-error"></p></div>
                 </div>
-
-                <div class="field"><label for="contact-email"><span>联系邮箱 <i class="required" aria-hidden="true">*</i></span><em class="label-en">CONTACT EMAIL</em></label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="120" required aria-required="true" placeholder="用于接收存单确认的联系邮箱" aria-describedby="email-error"><p class="field-error" id="email-error"></p></div>
 
                 <div class="form-row form-row--amount">
                   <div class="field"><label for="deposit-amount"><span>存入金额 <i class="required" aria-hidden="true">*</i></span><em class="label-en">AMOUNT / DC</em></label><div class="amount-input"><span class="amount-prefix" aria-hidden="true">DC</span><input id="deposit-amount" name="amount" type="text" inputmode="numeric" value="1,000,000" maxlength="13" required aria-required="true" aria-describedby="amount-help amount-error"></div><div class="quick-amounts" id="deposit-quick-amounts" role="group" aria-label="快捷输入存入金额"></div><div class="field-foot"><p class="field-help" id="amount-help">起存金额 100,000 DC，单笔上限 10,000,000 DC，周利率固定 2.00%。</p><p class="field-error" id="amount-error"></p></div></div>
@@ -189,12 +187,12 @@
     <div class="modal-shell">
       <div class="success-top"><span class="eyebrow">DEPOSIT INSTRUCTION RECEIVED</span><button type="button" class="modal-close modal-close--light" data-close aria-label="关闭存单回执"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
       <div class="success-body"><span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><p class="eyebrow">EFB DEPOSIT DESK / RECEIPT</p><h2 id="deposit-success-title">活期存单申请已提交</h2><p class="success-lede" id="deposit-success-lede">活期存单申请已送达银行审核邮箱，核验后将在 2 个工作日内完成存单开立。</p>
-        <dl class="receipt"><div><dt>存单编号</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>存款人</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>结算账户</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>存入金额</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>周利率</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>每周预计收益</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>起息日</dt><dd id="deposit-receipt-value-date">—</dd></div><div><dt>联系邮箱</dt><dd id="deposit-receipt-email">—</dd></div></dl>
+        <dl class="receipt"><div><dt>存单编号</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>存款人</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>结算账户</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>存入金额</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>周利率</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>每周预计收益</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>起息日</dt><dd id="deposit-receipt-value-date">—</dd></div></dl>
         <div class="success-actions"><button type="button" class="button button--ghost" data-close>继续浏览</button><button type="button" class="button button--ink" id="deposit-submit-another">再开一张</button></div><p class="modal-fineprint">本页面通过 Web3Forms 将存单信息发送至银行审核邮箱。请勿提交真实敏感信息。</p>
       </div>
     </div>
   </dialog>
 
-  <script src="./deposit.js?v=2"></script>
+  <script src="./deposit.js?v=3"></script>
 </body>
 </html>
