@@ -1048,3 +1048,42 @@
 .admin-top-identity {
   margin-right: 20px;
 }
+
+.admin-key-field input {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.admin-key-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: rgba(232, 201, 75, .1);
+}
+
+.admin-key-clock span {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.admin-key-clock b {
+  margin-left: auto;
+  color: var(--ink);
+  font-family: var(--font-tech);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.admin-key-clock em {
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-style: normal;
+  letter-spacing: .04em;
+}
