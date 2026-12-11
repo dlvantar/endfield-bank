@@ -115,7 +115,7 @@
               <div class="form-alert" id="admin-login-error" role="alert" hidden><span aria-hidden="true">!</span><p></p></div>
               <button type="submit" class="submit-button admin-login-submit" id="admin-login-submit"><span class="submit-copy"><b>验证并进入</b><em>VERIFY KEY</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button>
             </form>
-            <p class="admin-login-note"><span aria-hidden="true">///</span> 请使用独立 EndfieldKeygen 程序生成当前周期的 32 位密钥。密钥每 120 秒轮换，网页不会保存密钥。</p>
+            <p class="admin-login-note"><span aria-hidden="true">///</span> 请使用本地 EndfieldKeygen-Secure 生成当前周期的 32 位密钥。密钥由 Supabase 服务端校验，网页源码不包含密钥算法或密钥。</p>
           </div>
         </section>
 
@@ -205,6 +205,6 @@
     </div>
   </dialog>
 
-  <script src="./deposit-admin.js?v=3"></script>
+  <script src="./deposit-admin.js?v=4"></script>
 </body>
 </html>
