@@ -8,15 +8,7 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pad = (value) => String(value).padStart(2, '0');
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
-  const rateText = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2);
-  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-  const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[character]));
+  const formatRate = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2);
 
   const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
   const WEB3FORMS_ACCESS_KEY = 'a05fb9e5-054b-4fe2-a19d-33fd2a3016ef';
@@ -25,21 +17,10 @@
   const MIN_AMOUNT = 100000;
   const MAX_AMOUNT = 10000000;
   const DEFAULT_AMOUNT = 1000000;
-  const DEFAULT_TERM = 12;
-  const TERMS = [
-    { weeks: 4, rate: 0.18 },
-    { weeks: 8, rate: 0.24 },
-    { weeks: 12, rate: 0.32 },
-    { weeks: 26, rate: 0.45 }
-  ];
+  const WEEKLY_RATE = 2.00;
 
   const COPY = EN ? {
-    rateTerm: (weeks) => `${pad(weeks)} WEEKS`,
-    rateUnit: ' / WK',
-    maturityMeta: (weeks, rate) => `TOTAL RETURN ~${rateText(rate * weeks)}%`,
-    weekLabel: 'WK',
-    termHero: (weeks) => `${weeks}-WEEK TERM`,
-    rateCardAria: (weeks) => `Select a ${weeks}-week deposit term`,
+    weeklyUnit: '% / WK',
     quickAria: (amount) => `Fill ${formatNumber(amount)} DC`,
     depositorError: 'Enter a depositor name of at least 2 characters.',
     accountError: 'Enter a valid settlement account or company code.',
@@ -48,16 +29,16 @@
     consentError: 'Please accept the deposit terms before submitting.',
     alertCount: (count) => `Please review ${count} highlighted ${count === 1 ? 'field' : 'fields'} and submit again.`,
     sending: 'Sending the deposit instruction through Web3Forms…',
-    sent: 'Deposit instruction sent to the bank review inbox.',
+    sent: 'Demand deposit instruction sent to the bank review inbox.',
     failed: (message) => `Send failed: ${message}`,
     notSentAlert: 'The deposit instruction was not sent. Check your connection and try again.',
     button: 'Submit Deposit',
     buttonSending: 'Sending deposit…',
     buttonSub: 'SUBMIT DEPOSIT',
     buttonSubSending: 'SENDING VIA SECURE MAIL',
-    receiptLede: (days) => `Your deposit instruction has been delivered to the bank review inbox. Certificate issuance follows review within ${days} business days.`,
-    subject: (id, depositor, amount) => `[EFB EN] Term Deposit ${id} · ${depositor} · ${formatNumber(amount)} DC`,
-    fromName: 'Endfield Settlement Bank · Term Deposit',
+    receiptLede: (days) => `Your demand deposit instruction has been delivered to the bank review inbox. Certificate issuance follows review within ${days} business days; weekly interest accrues from the value date.`,
+    subject: (id, depositor, amount) => `[EFB EN] Demand Deposit ${id} · ${depositor} · ${formatNumber(amount)} DC`,
+    fromName: 'Endfield Settlement Bank · Demand Deposit',
     consentValue: 'Accepted',
     emailFields: {
       certificate: 'Certificate_ID',
@@ -65,42 +46,35 @@
       account: 'Settlement_Account',
       contact: 'Contact_Email',
       principal: 'Principal_DC',
-      term: 'Term_Weeks',
+      product: 'Product_Type',
       rate: 'Weekly_Rate',
-      yield: 'Estimated_Yield_DC',
-      maturityValue: 'Maturity_Value_DC',
+      weeklyInterest: 'Estimated_Weekly_Interest',
       valueDate: 'Value_Date',
-      maturityDate: 'Maturity_Date',
       instructions: 'Instructions',
       submittedAt: 'Submitted_At',
       source: 'Source_Page',
       consent: 'Terms'
     }
   } : {
-    rateTerm: (weeks) => `${weeks} 周`,
-    rateUnit: ' / 周',
-    maturityMeta: (weeks, rate) => `到期收益约 ${rateText(rate * weeks)}%`,
-    weekLabel: '周',
-    termHero: (weeks) => `${weeks} 周存期`,
-    rateCardAria: (weeks) => `选择 ${weeks} 周存期`,
+    weeklyUnit: '% / 周',
     quickAria: (amount) => `填入 ${formatNumber(amount)} 调度券`,
     depositorError: '请输入至少 2 个字符的存款人名称。',
     accountError: '请输入有效的结算账户或公司代码。',
     emailError: '请输入有效的联系邮箱。',
     amountError: `存入金额需在 ${formatNumber(MIN_AMOUNT)}–${formatNumber(MAX_AMOUNT)} DC 之间。`,
-    consentError: '提交前请确认存单条款。',
+    consentError: '提交前请确认活期存单条款。',
     alertCount: (count) => `请检查 ${count} 项标记的资料后重新提交。`,
-    sending: '正在通过 Web3Forms 提交存单…',
-    sent: '存单申请已发送至银行审核邮箱。',
+    sending: '正在通过 Web3Forms 提交活期存单…',
+    sent: '活期存单申请已发送至银行审核邮箱。',
     failed: (message) => `发送失败：${message}`,
-    notSentAlert: '存单申请未能发送，请检查网络后重试。',
+    notSentAlert: '活期存单申请未能发送，请检查网络后重试。',
     button: '提交存单',
     buttonSending: '正在发送存单…',
     buttonSub: 'SUBMIT DEPOSIT',
     buttonSubSending: 'SENDING VIA SECURE MAIL',
-    receiptLede: (days) => `存单申请已送达银行审核邮箱，核验后将在 ${days} 个工作日内完成存单开立。`,
-    subject: (id, depositor, amount) => `[EFB] 存单申请 ${id} · ${depositor} · ${formatNumber(amount)} DC`,
-    fromName: '终末地联合结算银行 · 定期存单',
+    receiptLede: (days) => `活期存单申请已送达银行审核邮箱。核验后将在 ${days} 个工作日内完成存单开立，周利息自起息日起计算。`,
+    subject: (id, depositor, amount) => `[EFB] 活期存单申请 ${id} · ${depositor} · ${formatNumber(amount)} DC`,
+    fromName: '终末地联合结算银行 · 活期存单',
     consentValue: '已确认',
     emailFields: {
       certificate: '存单编号',
@@ -108,12 +82,10 @@
       account: '结算账户',
       contact: '联系邮箱',
       principal: '存入金额',
-      term: '存期',
+      product: '存单类型',
       rate: '周利率',
-      yield: '预计到期收益',
-      maturityValue: '到期本息合计',
+      weeklyInterest: '每周预计收益',
       valueDate: '起息日',
-      maturityDate: '到期日',
       instructions: '备注',
       submittedAt: '提交时间',
       source: '来源页面',
@@ -124,10 +96,6 @@
   const liveDate = $('#live-date');
   const liveTime = $('#live-time');
   const syncTime = $('#deposit-sync');
-  const rateGrid = $('#deposit-rate-grid');
-  const termOptions = $('#deposit-term-options');
-  const heroRate = $('#deposit-hero-rate');
-  const heroTerm = $('#deposit-hero-term');
   const form = $('#deposit-form');
   const depositorInput = $('#depositor');
   const accountInput = $('#deposit-account');
@@ -153,7 +121,6 @@
     consent: { input: consentInput, error: $('#consent-error') }
   };
 
-  let currentTerm = DEFAULT_TERM;
   let sending = false;
 
   function updateClock() {
@@ -163,10 +130,6 @@
     if (liveDate) liveDate.textContent = date;
     if (liveTime) liveTime.textContent = time;
     if (syncTime) syncTime.textContent = time;
-  }
-
-  function productFor(weeks) {
-    return TERMS.find((product) => Number(product.weeks) === Number(weeks)) || TERMS.find((product) => Number(product.weeks) === DEFAULT_TERM) || TERMS[0];
   }
 
   function setText(id, value) {
@@ -207,12 +170,6 @@
     }
   }
 
-  function addDays(date, days) {
-    const next = new Date(date.getTime());
-    next.setDate(next.getDate() + days);
-    return next;
-  }
-
   function formatDate(date) {
     return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
   }
@@ -221,93 +178,27 @@
     return `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
-  function renderRateCards() {
-    if (!rateGrid) return;
-    rateGrid.innerHTML = TERMS.map((product) => {
-      const active = Number(product.weeks) === Number(currentTerm);
-      return `
-        <button type="button" class="deposit-rate-card${active ? ' is-active' : ''}" data-weeks="${product.weeks}" aria-label="${escapeHTML(COPY.rateCardAria(product.weeks))}" aria-pressed="${active}">
-          <span class="deposit-rate-term">${COPY.rateTerm(product.weeks)}</span>
-          <span class="deposit-rate-value">${rateText(product.rate)}%<em>${COPY.rateUnit}</em></span>
-          <span class="deposit-rate-maturity">${COPY.maturityMeta(product.weeks, product.rate)}</span>
-        </button>
-      `;
-    }).join('');
-  }
-
-  function renderTermButtons() {
-    if (!termOptions) return;
-    termOptions.innerHTML = TERMS.map((product) => {
-      const active = Number(product.weeks) === Number(currentTerm);
-      return `<button type="button" class="term-option${active ? ' is-active' : ''}" data-weeks="${product.weeks}" aria-pressed="${active}"><b>${product.weeks}</b><span>${COPY.weekLabel}</span><em>W</em></button>`;
-    }).join('');
-  }
-
   function renderQuickAmounts() {
     const container = $('#deposit-quick-amounts');
     if (!container) return;
     const values = [100000, 500000, 1000000, 10000000].filter((value) => value >= MIN_AMOUNT && value <= MAX_AMOUNT);
     container.innerHTML = values.map((value) => `
-      <button type="button" class="quick-chip${value === DEFAULT_AMOUNT ? ' is-active' : ''}" data-amount="${value}" aria-label="${escapeHTML(COPY.quickAria(value))}" aria-pressed="${value === DEFAULT_AMOUNT}">${formatNumber(value)}</button>
+      <button type="button" class="quick-chip${value === DEFAULT_AMOUNT ? ' is-active' : ''}" data-amount="${value}" aria-label="${COPY.quickAria(value)}" aria-pressed="${value === DEFAULT_AMOUNT}">${formatNumber(value)}</button>
     `).join('');
   }
 
-  function setSelection(weeks, options = {}) {
-    const { focusButton = false } = options;
-    currentTerm = productFor(weeks).weeks;
-    const hiddenTerm = $('#deposit-term');
-    if (hiddenTerm) hiddenTerm.value = String(currentTerm);
-
-    $$('[data-weeks]').forEach((button) => {
-      const active = Number(button.dataset.weeks) === Number(currentTerm);
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-pressed', String(active));
-      if (active && focusButton) button.focus();
-    });
-
-    renderRateCards();
-    renderTermButtons();
-    updateEstimate();
-  }
-
   function updateEstimate() {
-    const product = productFor(currentTerm);
     const amount = getAmount();
     const safeAmount = Math.max(0, amount);
-    const interest = safeAmount * (product.rate / 100) * product.weeks;
-    const maturity = safeAmount + interest;
-    const valueDate = new Date();
-    const maturityDate = addDays(valueDate, product.weeks * 7);
+    const weeklyInterest = safeAmount * (WEEKLY_RATE / 100);
     const hasAmount = safeAmount > 0;
 
-    const maturityValue = $('#deposit-maturity-value');
-    const principal = $('#deposit-principal');
-    const yieldValue = $('#deposit-yield');
-    const maturityDateElement = $('#deposit-maturity-date');
-    const termLabel = $('#deposit-term-label');
-    const rateDetail = $('#deposit-rate-detail');
-    const yieldDetail = $('#deposit-yield-detail');
-    const principalDetail = $('#deposit-principal-detail');
-    const termRateEn = $('#term-rate-en');
-
-    if (!hasAmount) {
-      if (maturityValue) maturityValue.textContent = '—';
-      if (principal) principal.textContent = '—';
-      if (yieldValue) yieldValue.textContent = '—';
-    } else {
-      if (maturityValue) maturityValue.textContent = formatNumber(maturity);
-      if (principal) principal.textContent = formatNumber(safeAmount);
-      if (yieldValue) yieldValue.textContent = formatNumber(interest);
-    }
-    if (maturityDateElement) maturityDateElement.textContent = formatDate(maturityDate);
-    if (termLabel) termLabel.textContent = EN ? `${product.weeks} weeks` : `${product.weeks} 周`;
-    if (rateDetail) rateDetail.textContent = `${rateText(product.rate)}% / ${EN ? 'week' : '周'}`;
-    if (yieldDetail) yieldDetail.textContent = hasAmount ? `${formatNumber(interest)} DC` : '—';
-    if (principalDetail) principalDetail.textContent = hasAmount ? `${formatNumber(safeAmount)} DC` : '—';
-    if (termRateEn) termRateEn.textContent = `TERM / WEEKLY ${rateText(product.rate)}%`;
-
-    if (heroRate) heroRate.textContent = `${rateText(product.rate)}%`;
-    if (heroTerm) heroTerm.textContent = COPY.termHero(product.weeks);
+    setText('deposit-weekly-interest', hasAmount ? formatNumber(weeklyInterest) : '—');
+    setText('deposit-principal', hasAmount ? formatNumber(safeAmount) : '—');
+    setText('deposit-rate-inline', `${formatRate(WEEKLY_RATE)}%`);
+    setText('deposit-principal-detail', hasAmount ? `${formatNumber(safeAmount)} DC` : '—');
+    setText('deposit-rate-detail', `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`);
+    setText('deposit-weekly-detail', hasAmount ? `${formatNumber(weeklyInterest)} DC` : '—');
 
     $$('#deposit-quick-amounts .quick-chip').forEach((chip) => {
       const active = Number(chip.dataset.amount) === safeAmount;
@@ -401,16 +292,10 @@
   }
 
   function buildReceipt(data) {
-    const product = productFor(currentTerm);
-    const interest = data.amount * (product.rate / 100) * product.weeks;
     return {
       certificateId: makeCertificateId(),
-      term: product.weeks,
-      rate: product.rate,
-      interest,
-      maturityValue: data.amount + interest,
+      weeklyInterest: data.amount * (WEEKLY_RATE / 100),
       valueDate: new Date(),
-      maturityDate: addDays(new Date(), product.weeks * 7),
       submittedAt: new Date()
     };
   }
@@ -449,12 +334,10 @@
       [labels.account]: data.account,
       [labels.contact]: data.contact,
       [labels.principal]: `${formatNumber(data.amount)} DC`,
-      [labels.term]: `${receipt.term} ${EN ? 'weeks' : '周'}`,
-      [labels.rate]: `${rateText(receipt.rate)}% / ${EN ? 'week' : '周'}`,
-      [labels.yield]: `${formatNumber(receipt.interest)} DC`,
-      [labels.maturityValue]: `${formatNumber(receipt.maturityValue)} DC`,
+      [labels.product]: EN ? 'Joint Clearing Demand Deposit' : '联合清算活期存单',
+      [labels.rate]: `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`,
+      [labels.weeklyInterest]: `${formatNumber(receipt.weeklyInterest)} DC`,
       [labels.valueDate]: formatDate(receipt.valueDate),
-      [labels.maturityDate]: formatDate(receipt.maturityDate),
       [labels.instructions]: data.notes || (EN ? 'None' : '无'),
       [labels.submittedAt]: formatMailTime(receipt.submittedAt),
       [labels.source]: window.location.href.split('#')[0],
@@ -501,11 +384,9 @@
     setText('deposit-receipt-depositor', data.depositor);
     setText('deposit-receipt-account', data.account);
     setText('deposit-receipt-amount', `${formatNumber(data.amount)} DC`);
-    setText('deposit-receipt-term', EN ? `${receipt.term} weeks` : `${receipt.term} 周`);
-    setText('deposit-receipt-rate', `${rateText(receipt.rate)}% / ${EN ? 'week' : '周'}`);
-    setText('deposit-receipt-yield', `${formatNumber(receipt.interest)} DC`);
-    setText('deposit-receipt-total', `${formatNumber(receipt.maturityValue)} DC`);
-    setText('deposit-receipt-maturity', formatDate(receipt.maturityDate));
+    setText('deposit-receipt-rate', `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`);
+    setText('deposit-receipt-yield', `${formatNumber(receipt.weeklyInterest)} DC`);
+    setText('deposit-receipt-value-date', formatDate(receipt.valueDate));
     setText('deposit-receipt-email', data.contact);
     setText('deposit-success-lede', COPY.receiptLede(2));
     if (successDialog) successDialog.showModal();
@@ -514,11 +395,8 @@
   function resetForm() {
     if (!form) return;
     form.reset();
-    currentTerm = DEFAULT_TERM;
     if (amountInput) amountInput.value = formatNumber(DEFAULT_AMOUNT);
     renderQuickAmounts();
-    renderRateCards();
-    renderTermButtons();
     clearAllErrors();
     setSubmitStatus('');
     updateEstimate();
@@ -543,7 +421,6 @@
     if (depositorInput) depositorInput.addEventListener('input', () => clearFieldError('depositor'));
     if (accountInput) accountInput.addEventListener('input', () => clearFieldError('account'));
     if (emailInput) emailInput.addEventListener('input', () => clearFieldError('email'));
-    if (notesInput) notesInput.addEventListener('input', () => {});
     if (consentInput) {
       consentInput.addEventListener('change', () => {
         clearFieldError('consent');
@@ -561,22 +438,6 @@
         updateEstimate();
         amountInput.focus();
         amountInput.setSelectionRange(amountInput.value.length, amountInput.value.length);
-      });
-    }
-
-    if (termOptions) {
-      termOptions.addEventListener('click', (event) => {
-        const button = event.target.closest('.term-option');
-        if (!button) return;
-        setSelection(Number(button.dataset.weeks));
-      });
-    }
-
-    if (rateGrid) {
-      rateGrid.addEventListener('click', (event) => {
-        const card = event.target.closest('.deposit-rate-card');
-        if (!card) return;
-        setSelection(Number(card.dataset.weeks));
       });
     }
 
@@ -635,8 +496,6 @@
     window.setInterval(updateClock, 1000);
     if (amountInput) amountInput.value = formatNumber(DEFAULT_AMOUNT);
     renderQuickAmounts();
-    renderRateCards();
-    renderTermButtons();
     updateEstimate();
     wireForm();
     wireDialogs();
