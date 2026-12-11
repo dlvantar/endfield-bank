@@ -44,6 +44,8 @@
 - 利率为演示数据，可在 `deposit.js` 的 `WEEKLY_RATE` 中调整。
 - 存款管理端：<https://dlvantar.github.io/endfield-bank/deposit-admin.html>
 
-- 管理端使用 Supabase Auth 登录；管理员账号需在 Supabase Dashboard → Authentication → Users 中创建。公开注册已关闭。
+- 管理端使用主站同款 32 位动态密钥登录，密钥每 120 秒轮换；不需要邮箱或密码。
 - 管理端支持存单列表/详情、核验/开立、编辑/删除，以及活期产品参数（周利率、起止金额、中英文名称、公告）。
 - 公开存单页从 deposit_settings 读取产品参数；保存设置后下一次打开页面生效。
+- 密钥登录需要先在 Supabase SQL Editor 执行 [supabase-key-admin.sql](https://dlvantar.github.io/endfield-bank/supabase-key-admin.sql)，为管理端启用受限的 RLS 访问策略。
+- 登录入口：<https://dlvantar.github.io/endfield-bank/deposit-admin.html>
