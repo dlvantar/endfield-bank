@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <link rel="alternate" hreflang="zh-CN" href="./deposit.html">
   <script>document.documentElement.classList.add('js');</script>
-  <link rel="stylesheet" href="./deposit.css?v=2">
+  <link rel="stylesheet" href="./deposit.css?v=3">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -125,8 +125,8 @@
             </div>
           </div>
           <div class="hero-stats">
-            <div class="hero-stat"><span class="hero-stat-label">Minimum <em>MINIMUM</em></span><span class="hero-stat-value">100,000<small>DC</small></span><span class="hero-stat-index" aria-hidden="true">A / 01</span></div>
-            <div class="hero-stat"><span class="hero-stat-label">Weekly rate <em>WEEKLY RATE</em></span><span class="hero-stat-value">2.00<small>% / WK</small></span><span class="hero-stat-index" aria-hidden="true">A / 02</span></div>
+            <div class="hero-stat"><span class="hero-stat-label">Minimum <em>MINIMUM</em></span><span class="hero-stat-value"><span id="deposit-min-value">100,000</span><small>DC</small></span><span class="hero-stat-index" aria-hidden="true">A / 01</span></div>
+            <div class="hero-stat"><span class="hero-stat-label">Weekly rate <em>WEEKLY RATE</em></span><span class="hero-stat-value"><span id="deposit-rate-stat">2.00</span><small>% / WK</small></span><span class="hero-stat-index" aria-hidden="true">A / 02</span></div>
             <div class="hero-stat"><span class="hero-stat-label">Access <em>ACCESS</em></span><span class="hero-stat-value">ANYTIME</span><span class="hero-stat-index" aria-hidden="true">A / 03</span></div>
             <a class="hero-stat hero-stat--accent" href="#open"><span class="hero-stat-label">Demand Deposit <em>DEMAND DEPOSIT</em></span><span class="hero-stat-value">Open Deposit</span><span class="hero-stat-link">Complete deposit details <svg aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span></a>
           </div>
@@ -149,7 +149,7 @@
 
                 <div class="form-row form-row--amount">
                   <div class="field"><label for="deposit-amount"><span>Principal <i class="required" aria-hidden="true">*</i></span><em class="label-en">AMOUNT / DC</em></label><div class="amount-input"><span class="amount-prefix" aria-hidden="true">DC</span><input id="deposit-amount" name="amount" type="text" inputmode="numeric" value="1,000,000" maxlength="13" required aria-required="true" aria-describedby="amount-help amount-error"></div><div class="quick-amounts" id="deposit-quick-amounts" role="group" aria-label="Quick deposit amount"></div><div class="field-foot"><p class="field-help" id="amount-help">Minimum 100,000 DC · maximum 10,000,000 DC per certificate · fixed 2.00% weekly rate.</p><p class="field-error" id="amount-error"></p></div></div>
-                  <div class="field"><label><span>Interest</span><em class="label-en">INTEREST</em></label><div class="deposit-fixed-rate"><b>2.00%</b><span>WEEKLY RATE</span><p>Demand deposit; interest accrues weekly and funds remain available.</p></div></div>
+                  <div class="field"><label><span>Interest</span><em class="label-en">INTEREST</em></label><div class="deposit-fixed-rate"><b id="deposit-fixed-rate">2.00%</b><span>WEEKLY RATE</span><p id="deposit-fixed-rate-copy">Demand deposit; interest accrues weekly and funds remain available.</p></div></div>
                 </div>
 
                 <div class="field"><label for="deposit-notes"><span>Instructions</span><em class="label-en">INSTRUCTIONS / OPTIONAL</em></label><textarea id="deposit-notes" name="notes" rows="3" maxlength="200" placeholder="Source of funds, withdrawal instructions or other notes…" aria-describedby="notes-help"></textarea><p class="field-help" id="notes-help">Optional, up to 200 characters.</p></div>
@@ -157,7 +157,7 @@
                 <div class="consent-row" id="deposit-consent-row"><label class="consent-label" for="deposit-consent"><input type="checkbox" id="deposit-consent" name="consent" required aria-required="true" aria-describedby="consent-error"><span class="check-box" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><span>I have read and agree to the <span class="consent-link">Joint Clearing Demand Deposit Terms</span>, and confirm that the information provided is accurate.</span></label><p class="field-error" id="consent-error"></p></div>
 
                 <div class="form-actions"><p class="form-note"><span aria-hidden="true">///</span> <span>The demand certificate is issued after funds verification; weekly interest accrues from the value date.</span></p><button type="submit" class="submit-button"><span class="submit-copy"><b>Submit Deposit</b><em>SUBMIT DEPOSIT</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button></div>
-                <p class="form-mail-note"><span aria-hidden="true">///</span> Submissions are delivered to the bank review inbox through Web3Forms.</p>
+                <p class="form-mail-note"><span aria-hidden="true">///</span> Submissions are added to the review queue and a notification email is sent through Web3Forms.</p>
                 <p class="submit-status" id="deposit-submit-status" role="status" aria-live="polite" hidden></p>
               </form>
             </div>
@@ -167,7 +167,7 @@
               <div class="estimate-head"><div><p class="eyebrow">DEPOSIT ESTIMATE</p><h3 id="deposit-estimate-title">Certificate Estimate</h3></div><span class="estimate-badge">SIM / 04-D</span></div>
               <div class="estimate-hero"><span class="estimate-label">Estimated weekly interest</span><div class="estimate-total"><b id="deposit-weekly-interest">—</b><em>DC</em></div><p>Principal <span id="deposit-principal">—</span> · Weekly rate <span id="deposit-rate-inline">2.00%</span></p></div>
               <div class="deposit-maturity"><div><span>Frequency / FREQUENCY</span><b>WEEKLY</b></div><div><span>Access / ACCESS</span><b>ANYTIME</b></div></div>
-              <dl class="estimate-details"><div><dt>Principal</dt><dd id="deposit-principal-detail">—</dd></div><div><dt>Weekly rate</dt><dd id="deposit-rate-detail">—</dd></div><div><dt>Estimated weekly interest</dt><dd id="deposit-weekly-detail">—</dd></div><div><dt>Certificate type</dt><dd>Joint Clearing Demand Deposit</dd></div></dl>
+              <dl class="estimate-details"><div><dt>Principal</dt><dd id="deposit-principal-detail">—</dd></div><div><dt>Weekly rate</dt><dd id="deposit-rate-detail">—</dd></div><div><dt>Estimated weekly interest</dt><dd id="deposit-weekly-detail">—</dd></div><div><dt>Certificate type</dt><dd id="deposit-product-type">Joint Clearing Demand Deposit</dd></div></dl>
               <div class="estimate-note"><span aria-hidden="true">!</span><p>Estimates assume the current 2.00% weekly rate applied to the principal. Final rates, limits and certificate terms are subject to confirmation.</p></div>
               <div class="estimate-footer"><div class="estimate-barcode" aria-hidden="true"></div><div class="estimate-foot-copy"><span>DEPOSIT INSTRUCTION</span><b>FORM // 04-D</b></div></div>
             </aside>
@@ -175,7 +175,7 @@
 
           <div class="process-strip" aria-label="Deposit issuance process"><div class="process-step"><span class="process-index">01</span><span class="process-copy"><b>Submit</b><em>SUBMIT</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">02</span><span class="process-copy"><b>Verify funds</b><em>VERIFY</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">03</span><span class="process-copy"><b>Issue certificate</b><em>ISSUE</em></span><i aria-hidden="true">→</i></div><div class="process-step"><span class="process-index">04</span><span class="process-copy"><b>Weekly accrual</b><em>WEEKLY</em></span><i aria-hidden="true">→</i></div><div class="process-note"><span>Verification</span><b>T+1</b></div></div>
 
-          <div class="deposit-terms"><h3>Demand deposit notes</h3><p>This page is a visual and interaction demo for Endfield Settlement Bank. The 2.00% weekly demand deposit rate is illustrative and does not constitute a real deposit, investment or yield promise. Interest accrues weekly and funds remain available for withdrawal.</p><p>All submissions are delivered to the bank review inbox through Web3Forms. Do not enter real account passwords or other sensitive credentials in the notes field.</p></div>
+          <div class="deposit-terms"><h3>Demand deposit notes</h3><p>This page is a visual and interaction demo for Endfield Settlement Bank. The <span id="deposit-terms-rate">2.00%</span> weekly demand deposit rate is illustrative and does not constitute a real deposit, investment or yield promise. Interest accrues weekly and funds remain available for withdrawal.</p><p>All submissions are delivered to the bank review inbox through Web3Forms. Do not enter real account passwords or other sensitive credentials in the notes field.</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
         </section>
 
         <footer class="page-footer"><div class="footer-brand"><b>ENDFIELD SETTLEMENT BANK</b><span>Endfield Settlement Bank · Joint Clearing Network Node 07</span></div><div class="footer-grid" aria-hidden="true"></div><p class="footer-disclaimer">This page is a visual and interaction demo. All data is fictional and does not constitute real deposit, lending or investment advice. Amounts are in Dispatch Credit (DC).</p><div class="footer-meta"><span>© 2026 EFB</span><span>SECURE / AES-256</span></div></footer>
@@ -186,13 +186,14 @@
   <dialog id="deposit-success-dialog" class="modal modal--success" aria-labelledby="deposit-success-title">
     <div class="modal-shell">
       <div class="success-top"><span class="eyebrow">DEPOSIT INSTRUCTION RECEIVED</span><button type="button" class="modal-close modal-close--light" data-close aria-label="Close deposit receipt"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
-      <div class="success-body"><span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><p class="eyebrow">EFB DEPOSIT DESK / RECEIPT</p><h2 id="deposit-success-title">Demand Deposit Instruction Received</h2><p class="success-lede" id="deposit-success-lede">Your demand deposit instruction has been delivered to the bank review inbox. Certificate issuance follows review within 2 business days.</p>
+      <div class="success-body"><span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><p class="eyebrow">EFB DEPOSIT DESK / RECEIPT</p><h2 id="deposit-success-title">Demand Deposit Instruction Received</h2><p class="success-lede" id="deposit-success-lede">Your demand deposit instruction is in the bank review queue. Certificate issuance follows review within 2 business days.</p>
         <dl class="receipt"><div><dt>Certificate ID</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>Depositor</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>Settlement account</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>Principal</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>Weekly rate</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>Estimated weekly interest</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>Value date</dt><dd id="deposit-receipt-value-date">—</dd></div></dl>
         <div class="success-actions"><button type="button" class="button button--ghost" data-close>Continue browsing</button><button type="button" class="button button--ink" id="deposit-submit-another">Open another</button></div><p class="modal-fineprint">This page sends deposit details to the bank review inbox through Web3Forms. Do not submit real sensitive information.</p>
       </div>
     </div>
   </dialog>
 
-  <script src="./deposit.js?v=3"></script>
+  <script src="./supabase-config.js?v=1"></script>
+  <script src="./deposit.js?v=5"></script>
 </body>
 </html>
