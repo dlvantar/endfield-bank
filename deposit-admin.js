@@ -6,8 +6,7 @@
   const CONFIG = window.EFB_SUPABASE || null;
   const SUPABASE_URL = CONFIG && CONFIG.url ? String(CONFIG.url).replace(/\/+$/, '') : '';
   const SUPABASE_KEY = CONFIG && CONFIG.key ? String(CONFIG.key) : '';
-  const ADMIN_API_TOKEN = 'EFB-DEPOSIT-KEY-460D7AB1CC1CF63EF531A59B90698B982B57B70304C75DA3';
-  const KEY_SESSION = 'efb-deposit-key-admin-v1';
+  const KEY_SESSION = 'efb-deposit-key-session-v2';
   const numberFormat = new Intl.NumberFormat('en-US');
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
   const pad = (value) => String(value).padStart(2, '0');
@@ -21,9 +20,6 @@
 
   const KEY_PERIOD_SECONDS = 120;
   const KEY_PERIOD_MS = KEY_PERIOD_SECONDS * 1000;
-  const KEY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  const KEY_SECRET = 'EFB-TALOS-07::ADMIN-TOKEN::V1::A7F3C9';
-
   const STATUS_LABELS = {
     submitted: '待核验',
     verified: '已核验',
@@ -94,52 +90,6 @@
   let loading = false;
   let keyCountdownTimer = null;
 
-  function hashAccessSeed(value) {
-    let hash = 2166136261 >>> 0;
-    for (let index = 0; index < value.length; index += 1) {
-      hash ^= value.charCodeAt(index);
-      hash = Math.imul(hash, 16777619);
-    }
-    hash ^= hash >>> 16;
-    hash = Math.imul(hash, 2246822507);
-    hash ^= hash >>> 13;
-    hash = Math.imul(hash, 3266489909);
-    hash ^= hash >>> 16;
-    return hash >>> 0;
-  }
-
-  function createAccessRandom(seed) {
-    let state = seed >>> 0;
-    return function random() {
-      state = (state + 0x6D2B79F5) >>> 0;
-      let value = state;
-      value = Math.imul(value ^ value >>> 15, value | 1);
-      value ^= value + Math.imul(value ^ value >>> 7, value | 61);
-      return ((value ^ value >>> 14) >>> 0) / 4294967296;
-    };
-  }
-
-  function generateAccessKey(slot) {
-    let seed = hashAccessSeed(`${KEY_SECRET}|${slot}|EFB`);
-    seed = (seed ^ Math.imul(slot + 1, 2654435761)) >>> 0;
-    const random = createAccessRandom(seed);
-    let key = '';
-    for (let index = 0; index < 32; index += 1) {
-      key += KEY_ALPHABET[Math.floor(random() * KEY_ALPHABET.length)];
-    }
-    return key;
-  }
-
-  function getAccessKeyState(now = Date.now()) {
-    const slot = Math.floor(now / KEY_PERIOD_MS);
-    const expiresAt = (slot + 1) * KEY_PERIOD_MS;
-    return {
-      key: generateAccessKey(slot),
-      slot,
-      remaining: Math.max(1, Math.ceil((expiresAt - now) / 1000))
-    };
-  }
-
   function normalizeAccessKey(value) {
     return String(value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 32);
   }
@@ -156,8 +106,8 @@
 
   function updateKeyCountdown() {
     if (!els.keyCountdown) return;
-    const state = getAccessKeyState();
-    els.keyCountdown.textContent = String(state.remaining).padStart(2, '0');
+    const remaining = Math.max(1, Math.ceil((KEY_PERIOD_MS - (Date.now() % KEY_PERIOD_MS)) / 1000));
+    els.keyCountdown.textContent = String(remaining).padStart(2, '0');
   }
 
   function formatDateTime(value) {
@@ -233,21 +183,25 @@
     return `<span class="admin-status admin-status--${safeStatus}">${STATUS_LABELS[safeStatus]}</span>`;
   }
 
-  function keySessionActive() {
+  function getSessionToken() {
     try {
-      return sessionStorage.getItem(KEY_SESSION) === '1';
+      return sessionStorage.getItem(KEY_SESSION) || '';
     } catch (error) {
-      return false;
+      return '';
     }
   }
 
-  function setKeySession(active) {
+  function setSessionToken(token) {
     try {
-      if (active) sessionStorage.setItem(KEY_SESSION, '1');
+      if (token) sessionStorage.setItem(KEY_SESSION, token);
       else sessionStorage.removeItem(KEY_SESSION);
     } catch (error) {
       // Session storage can be unavailable in hardened browser modes.
     }
+  }
+
+  function keySessionActive() {
+    return Boolean(getSessionToken());
   }
 
   async function parseJson(response) {
@@ -269,11 +223,70 @@
       || fallback;
   }
 
+  async function createAdminSession(accessKey) {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_create_session`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({ candidate_key: accessKey })
+    });
+    const payload = await parseJson(response);
+    if (!response.ok) {
+      const message = errorMessage(payload, '密钥验证失败。');
+      if (/invalid access key/i.test(message)) {
+        throw new Error('密钥错误或已过期。请使用本地 EndfieldKeygen-Secure 获取当前周期密钥。');
+      }
+      throw new Error(message);
+    }
+    const token = typeof payload === 'string' ? payload : payload?.token;
+    if (!token || typeof token !== 'string') throw new Error('服务端未返回有效会话。');
+    return token;
+  }
+
+  async function checkAdminSession() {
+    const token = getSessionToken();
+    if (!token) return false;
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_session_valid`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        'x-admin-session': token,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: '{}'
+    });
+    if (!response.ok) return false;
+    const payload = await parseJson(response);
+    return payload === true;
+  }
+
+  async function revokeAdminSession() {
+    const token = getSessionToken();
+    if (!token) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_revoke_session`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ session_token: token })
+      });
+    } catch (error) {
+      // Local logout still applies if the network is unavailable.
+    }
+  }
+
   async function adminFetch(path, options = {}) {
     if (!keySessionActive()) throw new Error('请先验证动态密钥。');
     const headers = {
       apikey: SUPABASE_KEY,
-      'x-deposit-admin': ADMIN_API_TOKEN,
+      'x-admin-session': getSessionToken(),
       Accept: 'application/json',
       ...(options.headers || {})
     };
@@ -386,6 +399,14 @@
 
   async function loadData() {
     if (!keySessionActive()) return;
+    const valid = await checkAdminSession();
+    if (!valid) {
+      setSessionToken('');
+      deposits = [];
+      settings = null;
+      showKeyLogin('管理会话已过期，请重新验证动态密钥。');
+      return;
+    }
     setListError('');
     setListLoading(true);
     try {
@@ -401,9 +422,8 @@
       if (els.lastRefresh) els.lastRefresh.textContent = `同步于 ${todayLabel()}`;
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
-        setListError('数据库访问策略未生效或密钥请求被拒绝。请确认已执行 supabase-key-admin.sql。');
-        setHidden(els.depositsBody, true);
-        if (els.depositsEmpty) els.depositsEmpty.hidden = true;
+        setSessionToken('');
+        showKeyLogin('管理会话已过期，请重新验证动态密钥。');
       } else {
         setListError(error.message || '存单列表加载失败。');
       }
@@ -621,22 +641,25 @@
           setLoginError(`请输入完整的 32 位密钥。当前已输入 ${entered.length} 位。`);
           return;
         }
-        const current = getAccessKeyState();
-        if (entered !== current.key) {
-          setLoginError('密钥错误或已过期。请使用 EndfieldKeygen 获取当前周期的密钥。');
-          return;
-        }
         setLoginError('');
         setLoginBusy(true);
-        setKeySession(true);
-        await enterConsole();
-        setLoginBusy(false);
+        try {
+          const token = await createAdminSession(entered);
+          setSessionToken(token);
+          await enterConsole();
+        } catch (error) {
+          setSessionToken('');
+          setLoginError(error.message || '密钥验证失败，请重试。');
+        } finally {
+          setLoginBusy(false);
+        }
       });
     }
 
     if (els.logout) {
-      els.logout.addEventListener('click', () => {
-        setKeySession(false);
+      els.logout.addEventListener('click', async () => {
+        await revokeAdminSession();
+        setSessionToken('');
         deposits = [];
         settings = null;
         showKeyLogin('');
@@ -703,7 +726,13 @@
     }
 
     if (keySessionActive()) {
-      await enterConsole();
+      const valid = await checkAdminSession();
+      if (valid) {
+        await enterConsole();
+      } else {
+        setSessionToken('');
+        showKeyLogin('管理会话已过期，请重新验证动态密钥。');
+      }
     } else {
       showKeyLogin('');
     }
