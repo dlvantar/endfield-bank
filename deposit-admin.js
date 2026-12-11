@@ -6,10 +6,10 @@
   const CONFIG = window.EFB_SUPABASE || null;
   const SUPABASE_URL = CONFIG && CONFIG.url ? String(CONFIG.url).replace(/\/+$/, '') : '';
   const SUPABASE_KEY = CONFIG && CONFIG.key ? String(CONFIG.key) : '';
-  const SESSION_KEY = 'efb-deposit-admin-session-v1';
+  const ADMIN_API_TOKEN = 'EFB-DEPOSIT-KEY-460D7AB1CC1CF63EF531A59B90698B982B57B70304C75DA3';
+  const KEY_SESSION = 'efb-deposit-key-admin-v1';
   const numberFormat = new Intl.NumberFormat('en-US');
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
-  const formatDecimal = (value) => numberFormat.format(Number(value) || 0);
   const pad = (value) => String(value).padStart(2, '0');
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -18,6 +18,11 @@
     '"': '&quot;',
     "'": '&#39;'
   }[character]));
+
+  const KEY_PERIOD_SECONDS = 120;
+  const KEY_PERIOD_MS = KEY_PERIOD_SECONDS * 1000;
+  const KEY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const KEY_SECRET = 'EFB-TALOS-07::ADMIN-TOKEN::V1::A7F3C9';
 
   const STATUS_LABELS = {
     submitted: '待核验',
@@ -30,10 +35,10 @@
     loginView: $('#admin-login-view'),
     consoleView: $('#admin-console-view'),
     loginForm: $('#admin-login-form'),
-    loginEmail: $('#admin-email'),
-    loginPassword: $('#admin-password'),
+    loginKey: $('#admin-key'),
     loginError: $('#admin-login-error'),
     loginSubmit: $('#admin-login-submit'),
+    keyCountdown: $('#admin-key-countdown'),
     userEmail: $('#admin-user-email'),
     logout: $('#admin-logout'),
     liveDate: $('#live-date'),
@@ -82,17 +87,77 @@
     detailClose: $('#detail-close')
   };
 
-  let session = null;
   let deposits = [];
   let settings = null;
   let activeView = 'deposits';
   let activeDetail = null;
   let loading = false;
+  let keyCountdownTimer = null;
+
+  function hashAccessSeed(value) {
+    let hash = 2166136261 >>> 0;
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    hash ^= hash >>> 16;
+    hash = Math.imul(hash, 2246822507);
+    hash ^= hash >>> 13;
+    hash = Math.imul(hash, 3266489909);
+    hash ^= hash >>> 16;
+    return hash >>> 0;
+  }
+
+  function createAccessRandom(seed) {
+    let state = seed >>> 0;
+    return function random() {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let value = state;
+      value = Math.imul(value ^ value >>> 15, value | 1);
+      value ^= value + Math.imul(value ^ value >>> 7, value | 61);
+      return ((value ^ value >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function generateAccessKey(slot) {
+    let seed = hashAccessSeed(`${KEY_SECRET}|${slot}|EFB`);
+    seed = (seed ^ Math.imul(slot + 1, 2654435761)) >>> 0;
+    const random = createAccessRandom(seed);
+    let key = '';
+    for (let index = 0; index < 32; index += 1) {
+      key += KEY_ALPHABET[Math.floor(random() * KEY_ALPHABET.length)];
+    }
+    return key;
+  }
+
+  function getAccessKeyState(now = Date.now()) {
+    const slot = Math.floor(now / KEY_PERIOD_MS);
+    const expiresAt = (slot + 1) * KEY_PERIOD_MS;
+    return {
+      key: generateAccessKey(slot),
+      slot,
+      remaining: Math.max(1, Math.ceil((expiresAt - now) / 1000))
+    };
+  }
+
+  function normalizeAccessKey(value) {
+    return String(value || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 32);
+  }
+
+  function formatAccessKey(value) {
+    return normalizeAccessKey(value).replace(/(.{4})(?=.)/g, '$1 ');
+  }
 
   function updateClock() {
     const now = new Date();
     if (els.liveDate) els.liveDate.textContent = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
     if (els.liveTime) els.liveTime.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+
+  function updateKeyCountdown() {
+    if (!els.keyCountdown) return;
+    const state = getAccessKeyState();
+    els.keyCountdown.textContent = String(state.remaining).padStart(2, '0');
   }
 
   function formatDateTime(value) {
@@ -124,8 +189,8 @@
     els.loginSubmit.setAttribute('aria-busy', String(busy));
     const title = els.loginSubmit.querySelector('.submit-copy b');
     const subtitle = els.loginSubmit.querySelector('.submit-copy em');
-    if (title) title.textContent = busy ? '正在验证…' : '登录管理端';
-    if (subtitle) subtitle.textContent = busy ? 'AUTHENTICATING' : 'SIGN IN';
+    if (title) title.textContent = busy ? '验证中…' : '验证并进入';
+    if (subtitle) subtitle.textContent = busy ? 'VERIFYING' : 'VERIFY KEY';
   }
 
   function setListError(message) {
@@ -168,40 +233,21 @@
     return `<span class="admin-status admin-status--${safeStatus}">${STATUS_LABELS[safeStatus]}</span>`;
   }
 
-  function readSession() {
+  function keySessionActive() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
+      return sessionStorage.getItem(KEY_SESSION) === '1';
     } catch (error) {
-      return null;
+      return false;
     }
   }
 
-  function saveSession() {
-    if (!session) return;
+  function setKeySession(active) {
     try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      if (active) sessionStorage.setItem(KEY_SESSION, '1');
+      else sessionStorage.removeItem(KEY_SESSION);
     } catch (error) {
       // Session storage can be unavailable in hardened browser modes.
     }
-  }
-
-  function clearSession() {
-    session = null;
-    try {
-      sessionStorage.removeItem(SESSION_KEY);
-    } catch (error) {
-      // Ignore.
-    }
-  }
-
-  function sessionFromPayload(payload, fallbackEmail = '') {
-    return {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
-      expiresAt: Date.now() + (Number(payload.expires_in) || 3600) * 1000,
-      email: payload.user?.email || fallbackEmail
-    };
   }
 
   async function parseJson(response) {
@@ -223,101 +269,20 @@
       || fallback;
   }
 
-  async function signIn(email, password) {
-    if (!SUPABASE_URL || !SUPABASE_KEY) {
-      throw new Error('Supabase 配置缺失，无法连接管理端。');
-    }
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ email, password })
-    });
-    const payload = await parseJson(response);
-    if (!response.ok || !payload || !payload.access_token) {
-      const message = errorMessage(payload, `登录失败（HTTP ${response.status}）`);
-      if (/invalid login credentials/i.test(message)) throw new Error('管理员邮箱或密码不正确。');
-      if (/email not confirmed/i.test(message)) throw new Error('管理员邮箱尚未验证，请先在 Supabase 完成验证。');
-      throw new Error(message);
-    }
-    session = sessionFromPayload(payload, email);
-    saveSession();
-  }
-
-  async function refreshSession() {
-    if (!session || !session.refreshToken) throw new Error('会话已过期，请重新登录。');
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ refresh_token: session.refreshToken })
-    });
-    const payload = await parseJson(response);
-    if (!response.ok || !payload || !payload.access_token) {
-      throw new Error('会话已过期，请重新登录。');
-    }
-    const email = session.email;
-    session = sessionFromPayload(payload, email);
-    saveSession();
-  }
-
-  async function validateSession() {
-    if (!session || !session.accessToken) return false;
-    try {
-      if (session.expiresAt <= Date.now() + 60000) await refreshSession();
-      const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${session.accessToken}`
-        }
-      });
-      if (response.ok) {
-        const user = await parseJson(response);
-        if (user && user.email) {
-          session.email = user.email;
-          saveSession();
-        }
-        return true;
-      }
-      if (response.status === 401) {
-        await refreshSession();
-        return true;
-      }
-      return false;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  async function authFetch(path, options = {}) {
-    if (!session || !session.accessToken) throw new Error('请先登录管理端。');
-    if (session.expiresAt <= Date.now() + 30000) {
-      await refreshSession();
-    }
-
+  async function adminFetch(path, options = {}) {
+    if (!keySessionActive()) throw new Error('请先验证动态密钥。');
     const headers = {
       apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${session.accessToken}`,
+      'x-deposit-admin': ADMIN_API_TOKEN,
       Accept: 'application/json',
       ...(options.headers || {})
     };
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-
-    let response = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
-    if (response.status === 401) {
-      await refreshSession();
-      headers.Authorization = `Bearer ${session.accessToken}`;
-      response = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
-    }
-    return response;
+    return fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
   }
 
   async function rest(path, options = {}) {
-    const response = await authFetch(`/rest/v1/${path}`, options);
+    const response = await adminFetch(`/rest/v1/${path}`, options);
     const payload = response.status === 204 ? null : await parseJson(response);
     if (!response.ok) {
       const error = new Error(errorMessage(payload, `数据库请求失败（HTTP ${response.status}）`));
@@ -327,28 +292,33 @@
     return payload;
   }
 
-  function showLogin(message = '') {
+  function showKeyLogin(message = '') {
     setHidden(els.loginView, false);
     setHidden(els.consoleView, true);
     setHidden(els.logout, true);
     setHidden(els.userEmail, true);
     if (els.userEmail) els.userEmail.textContent = '';
+    if (els.loginKey) {
+      els.loginKey.value = '';
+      els.loginKey.focus();
+    }
     setLoginError(message);
-    switchView('deposits', false);
     setLoginBusy(false);
-    if (els.loginPassword) els.loginPassword.value = '';
-    if (els.loginEmail) els.loginEmail.focus();
+    setNavActive('deposits');
+    setHidden(els.depositsView, false);
+    setHidden(els.settingsView, true);
+    updateKeyCountdown();
   }
 
   async function enterConsole() {
-    if (!session) return;
+    if (!keySessionActive()) return;
     setHidden(els.loginView, true);
     setHidden(els.consoleView, false);
     setHidden(els.logout, false);
     if (els.userEmail) {
-      els.userEmail.textContent = session.email || '';
+      els.userEmail.textContent = '动态密钥 / VERIFIED';
       els.userEmail.hidden = false;
-      els.userEmail.title = session.email || '';
+      els.userEmail.title = '32 位动态密钥已验证';
     }
     setLoginError('');
     switchView('deposits', false);
@@ -362,14 +332,12 @@
   }
 
   function switchView(view, scroll = true) {
-    if (!session) return;
+    if (!keySessionActive()) return;
     activeView = view === 'settings' ? 'settings' : 'deposits';
     setNavActive(activeView);
     setHidden(els.depositsView, activeView !== 'deposits');
     setHidden(els.settingsView, activeView !== 'settings');
-    if (scroll) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function renderStats() {
@@ -416,12 +384,8 @@
     if (els.depositsEmpty) els.depositsEmpty.hidden = rows.length > 0 || loading;
   }
 
-  function showDepositError(error) {
-    setListError(error?.message || '存单列表加载失败。');
-  }
-
   async function loadData() {
-    if (!session) return;
+    if (!keySessionActive()) return;
     setListError('');
     setListLoading(true);
     try {
@@ -436,12 +400,13 @@
       fillSettingsForm();
       if (els.lastRefresh) els.lastRefresh.textContent = `同步于 ${todayLabel()}`;
     } catch (error) {
-      if (error.status === 401) {
-        clearSession();
-        showLogin('登录状态已过期，请重新登录。');
-        return;
+      if (error.status === 401 || error.status === 403) {
+        setListError('数据库访问策略未生效或密钥请求被拒绝。请确认已执行 supabase-key-admin.sql。');
+        setHidden(els.depositsBody, true);
+        if (els.depositsEmpty) els.depositsEmpty.hidden = true;
+      } else {
+        setListError(error.message || '存单列表加载失败。');
       }
-      showDepositError(error);
     } finally {
       setListLoading(false);
       if (els.depositsEmpty) els.depositsEmpty.hidden = filteredDeposits().length > 0 || loading;
@@ -638,55 +603,49 @@
     }
   }
 
+  function handleKeyInput() {
+    if (!els.loginKey) return;
+    const formatted = formatAccessKey(els.loginKey.value);
+    if (els.loginKey.value !== formatted) els.loginKey.value = formatted;
+    setLoginError('');
+  }
+
   function wireEvents() {
+    if (els.loginKey) els.loginKey.addEventListener('input', handleKeyInput);
+
     if (els.loginForm) {
       els.loginForm.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const email = (els.loginEmail?.value || '').trim();
-        const password = els.loginPassword?.value || '';
-        if (!email || !password) {
-          setLoginError('请输入管理员邮箱和密码。');
+        const entered = normalizeAccessKey(els.loginKey?.value || '');
+        if (entered.length !== 32) {
+          setLoginError(`请输入完整的 32 位密钥。当前已输入 ${entered.length} 位。`);
+          return;
+        }
+        const current = getAccessKeyState();
+        if (entered !== current.key) {
+          setLoginError('密钥错误或已过期。请使用 EndfieldKeygen 获取当前周期的密钥。');
           return;
         }
         setLoginError('');
         setLoginBusy(true);
-        try {
-          await signIn(email, password);
-          await enterConsole();
-        } catch (error) {
-          setLoginError(error.message || '登录失败，请重试。');
-          clearSession();
-        } finally {
-          setLoginBusy(false);
-        }
+        setKeySession(true);
+        await enterConsole();
+        setLoginBusy(false);
       });
     }
 
     if (els.logout) {
-      els.logout.addEventListener('click', async () => {
-        try {
-          if (session && session.accessToken) {
-            await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
-              method: 'POST',
-              headers: {
-                apikey: SUPABASE_KEY,
-                Authorization: `Bearer ${session.accessToken}`
-              }
-            });
-          }
-        } catch (error) {
-          // Local logout still applies.
-        }
-        clearSession();
+      els.logout.addEventListener('click', () => {
+        setKeySession(false);
         deposits = [];
         settings = null;
-        showLogin('');
+        showKeyLogin('');
       });
     }
 
     $$('[data-admin-view]').forEach((button) => {
       button.addEventListener('click', () => {
-        if (!session) return;
+        if (!keySessionActive()) return;
         switchView(button.dataset.adminView);
         if (button.dataset.adminView === 'settings') fillSettingsForm();
       });
@@ -722,42 +681,32 @@
       els.detailDialog.addEventListener('click', (event) => {
         if (event.target === els.detailDialog) closeDetail();
       });
-    }
-
-    if (els.settingsForm) els.settingsForm.addEventListener('submit', saveSettings);
-
-    // Keep keyboard escape behavior but release our pointer to the record.
-    if (els.detailDialog) {
       els.detailDialog.addEventListener('close', () => {
         activeDetail = null;
       });
     }
+
+    if (els.settingsForm) els.settingsForm.addEventListener('submit', saveSettings);
   }
 
   async function boot() {
     updateClock();
     window.setInterval(updateClock, 1000);
+    updateKeyCountdown();
+    keyCountdownTimer = window.setInterval(updateKeyCountdown, 1000);
     wireEvents();
 
     if (!SUPABASE_URL || !SUPABASE_KEY) {
-      showLogin('Supabase 配置缺失，管理端尚未连接数据库。');
+      showKeyLogin('Supabase 配置缺失，管理端尚未连接数据库。');
       if (els.loginSubmit) els.loginSubmit.disabled = true;
       return;
     }
 
-    session = readSession();
-    if (!session) {
-      showLogin('');
-      return;
+    if (keySessionActive()) {
+      await enterConsole();
+    } else {
+      showKeyLogin('');
     }
-
-    const valid = await validateSession();
-    if (!valid) {
-      clearSession();
-      showLogin('登录状态已过期，请重新登录。');
-      return;
-    }
-    await enterConsole();
   }
 
   boot();
