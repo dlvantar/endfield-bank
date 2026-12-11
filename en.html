@@ -7728,6 +7728,7 @@ textarea:focus-visible {
   color: var(--ink);
 }
 </style>
+  <script src="./supabase-config.js?v=1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -8061,7 +8062,7 @@ textarea:focus-visible {
                     <span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span>
                   </button>
                 </div>
-                <p class="form-mail-note"><span aria-hidden="true">///</span> Submissions are delivered to the bank review inbox through Web3Forms.</p>
+                <p class="form-mail-note"><span aria-hidden="true">///</span> The application is stored in the Supabase review queue; the notification email is sent by Supabase.</p>
                 <p class="submit-status" id="submit-status" role="status" aria-live="polite" hidden></p>
               </form>
             </div>
@@ -8231,7 +8232,7 @@ textarea:focus-visible {
           <button type="button" class="button button--ghost" data-close>Continue browsing</button>
           <button type="button" class="button button--ink" id="submit-another">Submit another</button>
         </div>
-        <p class="modal-fineprint">This page sends applications to the bank review inbox through Web3Forms. Do not submit real sensitive information.</p>
+        <p class="modal-fineprint">This page stores loan applications in the Supabase review queue and the notification email is sent by Supabase. Do not submit real sensitive information.</p>
       </div>
     </div>
   </dialog>
@@ -8246,9 +8247,6 @@ textarea:focus-visible {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STORAGE_KEY = 'efb-bank-data-v2';
   const CLOUD_DATA_PATH = 'data.json';
-  const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
-  const WEB3FORMS_ACCESS_KEY = 'a05fb9e5-054b-4fe2-a19d-33fd2a3016ef';
-  const WEB3FORMS_TIMEOUT = 20000;
 
   const pad = (value) => String(value).padStart(2, '0');
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
@@ -8913,66 +8911,59 @@ textarea:focus-visible {
       submitButton.classList.toggle('is-sending', submitting);
       submitButton.setAttribute('aria-busy', String(submitting));
     }
-    if (submitButtonTitle) submitButtonTitle.textContent = submitting ? 'Sending application…' : 'Submit Loan Application';
-    if (submitButtonSubtitle) submitButtonSubtitle.textContent = submitting ? 'SENDING VIA SECURE MAIL' : 'SUBMIT APPLICATION';
+    if (submitButtonTitle) submitButtonTitle.textContent = submitting ? 'Submitting application…' : 'Submit Loan Application';
+    if (submitButtonSubtitle) submitButtonSubtitle.textContent = submitting ? 'SUBMITTING APPLICATION' : 'SUBMIT APPLICATION';
     if (form) form.setAttribute('aria-busy', String(submitting));
   }
 
-  async function sendApplicationEmail(data, receipt) {
-    const accessKey = String(WEB3FORMS_ACCESS_KEY || '').trim();
-    if (!accessKey || accessKey.startsWith('REPLACE_WITH')) {
-      throw new Error('Email delivery is not configured.');
+  async function saveLoanApplication(data, receipt) {
+    const config = window.EFB_SUPABASE;
+    if (!config || !config.url || !config.key) {
+      throw new Error('Database configuration is missing.');
     }
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), WEB3FORMS_TIMEOUT);
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     const payload = {
-      access_key: accessKey,
-      subject: `[EFB EN] Loan Application ${receipt.applicationId} · ${data.username} · ${formatNumber(data.amount)} DC`,
-      from_name: 'Endfield Settlement Bank · Loan Application',
-      botcheck: false,
-      Application_ID: receipt.applicationId,
-      Applicant: data.username,
-      Company_Code: data.company,
-      Loan_Amount: `${formatNumber(data.amount)} DC`,
-      Term_Weeks: receipt.term,
-      Weekly_Rate: `${formatRate(state.application.weeklyRate)}%`,
-      Estimated_Total: `${formatNumber(receipt.total)} DC`,
-      Purpose: data.reason,
-      Submitted_At: formatMailTime(receipt.submittedAt),
-      Source_Page: window.location.href.split('#')[0],
-      Consent: 'Accepted'
+      application_id: receipt.applicationId,
+      applicant: data.username,
+      company: data.company || null,
+      amount: data.amount,
+      term_weeks: receipt.term,
+      weekly_rate: receipt.rate,
+      estimated_interest: Math.max(0, receipt.total - data.amount),
+      total_repayment: receipt.total,
+      credit_usage_pct: receipt.usage,
+      purpose: data.reason,
+      source_page: window.location.href.split('#')[0]
     };
 
     try {
-      const response = await fetch(WEB3FORMS_ENDPOINT, {
+      const response = await fetch(`${config.url}/rest/v1/loan_applications`, {
         method: 'POST',
-        mode: 'cors',
-        cache: 'no-store',
         headers: {
+          apikey: config.key,
+          Authorization: `Bearer ${config.key}`,
           'Content-Type': 'application/json',
-          Accept: 'application/json'
+          Accept: 'application/json',
+          Prefer: 'return=minimal'
         },
         body: JSON.stringify(payload),
         signal: controller.signal
       });
 
-      let result = null;
-      try {
-        result = await response.json();
-      } catch (error) {
-        // Fall through to the status-specific message.
-      }
-
-      if (response.status === 429) throw new Error('Too many submissions. Please try again later.');
-      if (!response.ok || !result || result.success !== true) {
-        const message = result && (result.message || result.error) ? (result.message || result.error) : `The email service returned HTTP ${response.status}`;
+      if (!response.ok) {
+        let result = null;
+        try { result = await response.json(); } catch (error) {}
+        const message = result && (result.message || result.hint || result.details)
+          ? (result.message || result.hint || result.details)
+          : `Database request failed (HTTP ${response.status})`;
         throw new Error(message);
       }
-      return result;
+      return true;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('The email service timed out. Please try again.');
-      if (error instanceof TypeError) throw new Error('Could not reach the email service. Check your connection and try again.');
+      if (error.name === 'AbortError') throw new Error('The database timed out. Please try again.');
+      if (error instanceof TypeError) throw new Error('Could not reach the application database. Check your connection.');
       throw error;
     } finally {
       window.clearTimeout(timeout);
@@ -8986,7 +8977,7 @@ textarea:focus-visible {
     setText('receipt-term', `${receipt.term} weeks`);
     setText('receipt-total', `${formatNumber(receipt.total)} DC`);
     setText('receipt-usage', `${receipt.usage}%`);
-    setText('success-lede', `Your application has been delivered to the bank review inbox. The Joint Credit Committee will review it within ${formatNumber(state.application.reviewDays)} business days.`);
+    setText('success-lede', 'The loan application is in the bank review queue. The Joint Credit Committee will review it within 3 business days.');
     if (successDialog) successDialog.showModal();
   }
 
@@ -9056,21 +9047,21 @@ textarea:focus-visible {
 
       const receipt = buildReceipt(data);
       mailSending = true;
-      setSubmitStatus('Sending application through Web3Forms…', 'pending');
+      setSubmitStatus('Submitting the loan application…', 'pending');
       setMailSubmitting(true);
 
       try {
-        await sendApplicationEmail(data, receipt);
-        setSubmitStatus('Application sent to the bank review inbox.', 'success');
+        await saveLoanApplication(data, receipt);
+        setSubmitStatus('Loan application added to the review queue. The bank notification will be sent by Supabase.', 'success');
         showReceipt(data, receipt);
       } catch (error) {
-        const message = error.message || 'Unable to send the application. Please try again.';
-        setSubmitStatus(`Send failed: ${message}`, 'error');
+        const message = error.message || 'Unable to submit the application. Please try again.';
+        setSubmitStatus(`Submit failed: ${message}`, 'error');
         submitStatus?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
         if (formAlert) {
           formAlert.hidden = false;
           const alertMessage = formAlert.querySelector('p');
-          if (alertMessage) alertMessage.textContent = 'The application was not sent. Check your connection and try again.';
+          if (alertMessage) alertMessage.textContent = 'The application was not submitted. Check your connection and try again.';
         }
       } finally {
         mailSending = false;
