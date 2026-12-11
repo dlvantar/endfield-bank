@@ -8146,7 +8146,7 @@ textarea:focus-visible {
                     <span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span>
                   </button>
                 </div>
-                <p class="form-mail-note"><span aria-hidden="true">///</span> 提交后将通过 Web3Forms 加密邮件送达银行审核邮箱。</p>
+                <p class="form-mail-note"><span aria-hidden="true">///</span> 提交后将写入 Supabase 借款审核队列，并由 Supabase 后端发送邮件通知。</p>
                 <p class="submit-status" id="submit-status" role="status" aria-live="polite" hidden></p>
               </form>
             </div>
@@ -8835,7 +8835,7 @@ textarea:focus-visible {
           <button type="button" class="button button--ghost" data-close>继续浏览</button>
           <button type="button" class="button button--ink" id="submit-another">再提交一份</button>
         </div>
-        <p class="modal-fineprint">本页面通过 Web3Forms 将申请发送至银行审核邮箱。请勿在申请中填写真实敏感信息。</p>
+        <p class="modal-fineprint">本页面将借款申请写入 Supabase 审核队列，并由 Supabase 后端发送邮件通知。请勿提交真实敏感信息。</p>
       </div>
     </div>
   </dialog>
@@ -8861,9 +8861,6 @@ textarea:focus-visible {
   const CLOUD_API_URL = `https://api.github.com/repos/${CLOUD_OWNER}/${CLOUD_REPO}/contents/${CLOUD_DATA_PATH}`;
   const CLOUD_REQUEST_TIMEOUT = 8000;
 
-  const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
-  const WEB3FORMS_ACCESS_KEY = 'a05fb9e5-054b-4fe2-a19d-33fd2a3016ef';
-  const WEB3FORMS_TIMEOUT = 20000;
 
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
   const formatRate = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2);
@@ -9460,7 +9457,7 @@ textarea:focus-visible {
     setText('estimate-note', application.estimateNote);
     setText('review-note-text', application.reviewNote);
     setText('avg-processing-time', `${Number(application.avgProcessingDays).toFixed(1)} DAYS`);
-    setText('success-lede', `申请已通过邮件送达银行审核邮箱，联合信用委员会将在 ${formatNumber(application.reviewDays)} 个工作日内完成核验。`);
+    setText('success-lede', '借款申请已进入银行审核队列。联合信贷委员会将在 3 个工作日内完成审核。');
 
     renderTermOptions(application);
     renderQuickAmounts(application);
@@ -9996,7 +9993,7 @@ textarea:focus-visible {
     setText('receipt-term', `${receipt.term} 周`);
     setText('receipt-total', `${formatNumber(receipt.total)} DC`);
     setText('receipt-usage', `${receipt.usage}%`);
-    setText('success-lede', `申请已通过邮件送达银行审核邮箱，联合信用委员会将在 ${formatNumber(state.application.reviewDays)} 个工作日内完成核验。`);
+    setText('success-lede', '借款申请已进入银行审核队列。联合信贷委员会将在 3 个工作日内完成审核。');
 
     if (successDialog) {
       successDialog.showModal();
@@ -10018,67 +10015,59 @@ textarea:focus-visible {
       submitButton.classList.toggle('is-sending', submitting);
       submitButton.setAttribute('aria-busy', String(submitting));
     }
-    if (submitButtonTitle) submitButtonTitle.textContent = submitting ? '正在发送申请…' : '提交借款申请';
-    if (submitButtonSubtitle) submitButtonSubtitle.textContent = submitting ? 'SENDING VIA SECURE MAIL' : 'SUBMIT APPLICATION';
+    if (submitButtonTitle) submitButtonTitle.textContent = submitting ? '正在提交申请…' : '提交借款申请';
+    if (submitButtonSubtitle) submitButtonSubtitle.textContent = submitting ? 'SUBMITTING APPLICATION' : 'SUBMIT APPLICATION';
     if (form) form.setAttribute('aria-busy', String(submitting));
   }
 
-  async function sendApplicationEmail(data, receipt) {
-    const accessKey = String(WEB3FORMS_ACCESS_KEY || '').trim();
-    if (!accessKey || accessKey.startsWith('REPLACE_WITH')) {
-      throw new Error('邮件服务尚未配置，暂时无法提交申请。');
+  async function saveLoanApplication(data, receipt) {
+    const config = window.EFB_SUPABASE;
+    if (!config || !config.url || !config.key) {
+      throw new Error('数据库配置缺失，暂时无法提交借款申请。');
     }
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), WEB3FORMS_TIMEOUT);
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     const payload = {
-      access_key: accessKey,
-      subject: `[EFB] 借款申请 ${receipt.applicationId} · ${data.username} · ${formatNumber(data.amount)} DC`,
-      from_name: '终末地联合结算银行 · 借款申请',
-      botcheck: false,
-      '申请编号': receipt.applicationId,
-      '申请人': data.username,
-      '公司代码': data.company,
-      '贷款金额': `${formatNumber(data.amount)} DC`,
-      '还款期': `${receipt.term} 周`,
-      '周利率': `${formatRate(state.application.weeklyRate)}%`,
-      '预计总还款': `${formatNumber(receipt.total)} DC`,
-      '申请理由': data.reason,
-      '提交时间': formatSavedAt(receipt.submittedAt.toISOString()),
-      '来源页面': window.location.href.split('#')[0],
-      '协议确认': '已阅读并同意'
+      application_id: receipt.applicationId,
+      applicant: data.username,
+      company: data.company || null,
+      amount: data.amount,
+      term_weeks: receipt.term,
+      weekly_rate: receipt.rate,
+      estimated_interest: Math.max(0, receipt.total - data.amount),
+      total_repayment: receipt.total,
+      credit_usage_pct: receipt.usage,
+      purpose: data.reason,
+      source_page: window.location.href.split('#')[0]
     };
 
     try {
-      const response = await fetch(WEB3FORMS_ENDPOINT, {
+      const response = await fetch(`${config.url}/rest/v1/loan_applications`, {
         method: 'POST',
-        mode: 'cors',
-        cache: 'no-store',
         headers: {
+          apikey: config.key,
+          Authorization: `Bearer ${config.key}`,
           'Content-Type': 'application/json',
-          Accept: 'application/json'
+          Accept: 'application/json',
+          Prefer: 'return=minimal'
         },
         body: JSON.stringify(payload),
         signal: controller.signal
       });
 
-      let result = null;
-      try {
-        result = await response.json();
-      } catch (error) {
-        // The status-specific message below handles non-JSON responses.
-      }
-
-      if (response.status === 429) throw new Error('提交过于频繁，请稍后再试。');
-      if (!response.ok || !result || result.success !== true) {
-        const message = result && (result.message || result.error) ? (result.message || result.error) : `邮件服务返回 HTTP ${response.status}`;
+      if (!response.ok) {
+        let result = null;
+        try { result = await response.json(); } catch (error) {}
+        const message = result && (result.message || result.hint || result.details)
+          ? (result.message || result.hint || result.details)
+          : `数据库请求失败（HTTP ${response.status}）`;
         throw new Error(message);
       }
-
-      return result;
+      return true;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error('邮件服务响应超时，请稍后重试。');
-      if (error instanceof TypeError) throw new Error('无法连接邮件服务，请检查网络后重试。');
+      if (error.name === 'AbortError') throw new Error('数据库响应超时，请稍后重试。');
+      if (error instanceof TypeError) throw new Error('无法连接借款数据库，请检查网络后重试。');
       throw error;
     } finally {
       window.clearTimeout(timeout);
@@ -10149,26 +10138,25 @@ textarea:focus-visible {
       const data = validateForm();
       if (!data) return;
 
-      // Hidden honeypot: bots that fill/check every field are silently ignored.
       if (botcheckInput && botcheckInput.checked) return;
 
       const receipt = buildApplicationReceipt(data);
       mailSending = true;
-      setSubmitStatus('正在通过 Web3Forms 发送申请…', 'pending');
+      setSubmitStatus('正在提交借款申请…', 'pending');
       setMailSubmitting(true);
 
       try {
-        await sendApplicationEmail(data, receipt);
-        setSubmitStatus('申请已发送至银行审核邮箱。', 'success');
+        await saveLoanApplication(data, receipt);
+        setSubmitStatus('借款申请已提交至审核队列，银行通知邮件将由 Supabase 发送。', 'success');
         showApplicationReceipt(data, receipt);
       } catch (error) {
-        const message = error.message || '邮件发送失败，请稍后重试。';
-        setSubmitStatus(`发送失败：${message}`, 'error');
+        const message = error.message || '借款申请提交失败，请稍后重试。';
+        setSubmitStatus(`提交失败：${message}`, 'error');
         submitStatus?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
         if (formAlert) {
           formAlert.hidden = false;
           const alertMessage = formAlert.querySelector('p');
-          if (alertMessage) alertMessage.textContent = '申请未能发送，请检查网络后重试。';
+          if (alertMessage) alertMessage.textContent = '借款申请未能提交，请检查网络后重试。';
         }
       } finally {
         mailSending = false;
