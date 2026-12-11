@@ -7972,3 +7972,18 @@ textarea:focus-visible {
   font-size: 8.5px;
   line-height: 1.6;
 }
+
+.deposit-settings-notice {
+  margin-top: 12px !important;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: rgba(232, 201, 75, .12);
+  color: var(--ink) !important;
+  font-family: var(--font-mono);
+  font-size: 8.5px !important;
+  line-height: 1.7 !important;
+}
+
+.deposit-settings-notice[hidden] {
+  display: none !important;
+}
