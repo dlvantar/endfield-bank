@@ -11,9 +11,6 @@
   const formatRate = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2);
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-  const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
-  const WEB3FORMS_ACCESS_KEY = 'a05fb9e5-054b-4fe2-a19d-33fd2a3016ef';
-  const WEB3FORMS_TIMEOUT = 20000;
   const SUPABASE_TIMEOUT = 15000;
   const SUPABASE = window.EFB_SUPABASE || null;
 
@@ -44,9 +41,7 @@
     consentError: 'Please accept the deposit terms before submitting.',
     alertCount: (count) => `Please review ${count} highlighted ${count === 1 ? 'field' : 'fields'} and submit again.`,
     saving: 'Adding the deposit instruction to the review queue…',
-    savingEmail: 'Saved to the review queue. Sending the email notification…',
-    sent: 'Demand deposit instruction added to the review queue.',
-    savedNoEmail: 'Saved to the review queue. The email notification could not be sent, but the deposit is available in the admin console.',
+    sent: 'Demand deposit instruction added to the review queue. The bank email notification will be sent by Supabase.',
     failed: (message) => `Submit failed: ${message}`,
     notSentAlert: 'The deposit instruction was not saved. Check your connection and try again.',
     dbUnavailable: 'The deposit database is not configured. Please contact the bank administrator.',
@@ -80,9 +75,7 @@
     consentError: '提交前请确认活期存单条款。',
     alertCount: (count) => `请检查 ${count} 项标记的资料后重新提交。`,
     saving: '正在将存单写入审核队列…',
-    savingEmail: '存单已入队，正在发送邮件通知…',
-    sent: '活期存单已提交至审核队列。',
-    savedNoEmail: '存单已进入审核队列；邮件通知未发送，但管理端仍可查看和处理。',
+    sent: '活期存单已提交至审核队列，银行通知邮件将由 Supabase 发送。',
     failed: (message) => `提交失败：${message}`,
     notSentAlert: '存单未能进入审核队列，请检查网络后重试。',
     dbUnavailable: '存单数据库尚未配置，请联系银行管理员。',
@@ -496,64 +489,6 @@
     }
   }
 
-  async function sendDepositEmail(data, receipt) {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), WEB3FORMS_TIMEOUT);
-    const labels = COPY.emailFields;
-    const payload = {
-      access_key: WEB3FORMS_ACCESS_KEY,
-      subject: COPY.subject(receipt.certificateId, data.depositor, data.amount),
-      from_name: COPY.fromName,
-      botcheck: false,
-      [labels.certificate]: receipt.certificateId,
-      [labels.depositor]: data.depositor,
-      [labels.account]: data.account,
-      [labels.principal]: `${formatNumber(data.amount)} DC`,
-      [labels.product]: productName(),
-      [labels.rate]: `${formatRate(weeklyRate)}% / ${EN ? 'week' : '周'}`,
-      [labels.weeklyInterest]: `${formatNumber(receipt.weeklyInterest)} DC`,
-      [labels.valueDate]: formatDate(receipt.valueDate),
-      [labels.instructions]: data.notes || (EN ? 'None' : '无'),
-      [labels.submittedAt]: formatMailTime(receipt.submittedAt),
-      [labels.source]: window.location.href.split('#')[0],
-      [labels.consent]: COPY.consentValue
-    };
-
-    try {
-      const response = await fetch(WEB3FORMS_ENDPOINT, {
-        method: 'POST',
-        mode: 'cors',
-        cache: 'no-store',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-
-      let result = null;
-      try {
-        result = await response.json();
-      } catch (error) {
-        // Status-specific errors below.
-      }
-
-      if (response.status === 429) throw new Error(EN ? 'Too many submissions. Please try again later.' : '提交过于频繁，请稍后再试。');
-      if (!response.ok || !result || result.success !== true) {
-        const message = result && (result.message || result.error) ? (result.message || result.error) : `HTTP ${response.status}`;
-        throw new Error(message);
-      }
-      return result;
-    } catch (error) {
-      if (error.name === 'AbortError') throw new Error(EN ? 'The email service timed out.' : '邮件服务响应超时。');
-      if (error instanceof TypeError) throw new Error(EN ? 'Could not reach the email service.' : '无法连接邮件服务。');
-      throw error;
-    } finally {
-      window.clearTimeout(timeout);
-    }
-  }
-
   function showReceipt(data, receipt) {
     setText('deposit-receipt-id', receipt.certificateId);
     setText('deposit-receipt-depositor', data.depositor);
@@ -630,14 +565,7 @@
 
       try {
         await saveDeposit(data, receipt);
-        setSubmitStatus(COPY.savingEmail, 'pending');
-        let emailWarning = false;
-        try {
-          await sendDepositEmail(data, receipt);
-        } catch (emailError) {
-          emailWarning = true;
-        }
-        setSubmitStatus(emailWarning ? COPY.savedNoEmail : COPY.sent, 'success');
+        setSubmitStatus(COPY.sent, 'success');
         showReceipt(data, receipt);
       } catch (error) {
         const message = error.message || (EN ? 'Unable to submit the deposit instruction.' : '无法提交存单申请。');
