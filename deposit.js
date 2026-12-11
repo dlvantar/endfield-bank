@@ -24,7 +24,6 @@
     quickAria: (amount) => `Fill ${formatNumber(amount)} DC`,
     depositorError: 'Enter a depositor name of at least 2 characters.',
     accountError: 'Enter a valid settlement account or company code.',
-    emailError: 'Enter a valid contact email address.',
     amountError: `Enter an amount between ${formatNumber(MIN_AMOUNT)} and ${formatNumber(MAX_AMOUNT)} DC.`,
     consentError: 'Please accept the deposit terms before submitting.',
     alertCount: (count) => `Please review ${count} highlighted ${count === 1 ? 'field' : 'fields'} and submit again.`,
@@ -44,7 +43,6 @@
       certificate: 'Certificate_ID',
       depositor: 'Depositor',
       account: 'Settlement_Account',
-      contact: 'Contact_Email',
       principal: 'Principal_DC',
       product: 'Product_Type',
       rate: 'Weekly_Rate',
@@ -60,7 +58,6 @@
     quickAria: (amount) => `填入 ${formatNumber(amount)} 调度券`,
     depositorError: '请输入至少 2 个字符的存款人名称。',
     accountError: '请输入有效的结算账户或公司代码。',
-    emailError: '请输入有效的联系邮箱。',
     amountError: `存入金额需在 ${formatNumber(MIN_AMOUNT)}–${formatNumber(MAX_AMOUNT)} DC 之间。`,
     consentError: '提交前请确认活期存单条款。',
     alertCount: (count) => `请检查 ${count} 项标记的资料后重新提交。`,
@@ -80,7 +77,6 @@
       certificate: '存单编号',
       depositor: '存款人',
       account: '结算账户',
-      contact: '联系邮箱',
       principal: '存入金额',
       product: '存单类型',
       rate: '周利率',
@@ -99,7 +95,6 @@
   const form = $('#deposit-form');
   const depositorInput = $('#depositor');
   const accountInput = $('#deposit-account');
-  const emailInput = $('#contact-email');
   const amountInput = $('#deposit-amount');
   const notesInput = $('#deposit-notes');
   const consentInput = $('#deposit-consent');
@@ -116,7 +111,6 @@
   const errorMap = {
     depositor: { input: depositorInput, error: $('#depositor-error') },
     account: { input: accountInput, error: $('#account-error') },
-    email: { input: emailInput, error: $('#email-error') },
     amount: { input: amountInput, error: $('#amount-error') },
     consent: { input: consentInput, error: $('#consent-error') }
   };
@@ -241,7 +235,6 @@
     clearAllErrors();
     const depositor = depositorInput ? depositorInput.value.trim() : '';
     const account = accountInput ? accountInput.value.trim() : '';
-    const contact = emailInput ? emailInput.value.trim() : '';
     const amount = getAmount();
     const errors = [];
 
@@ -252,10 +245,6 @@
     if (account.length < 2) {
       setFieldError('account', COPY.accountError);
       errors.push({ input: accountInput });
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
-      setFieldError('email', COPY.emailError);
-      errors.push({ input: emailInput });
     }
     if (!amount || amount < MIN_AMOUNT || amount > MAX_AMOUNT) {
       setFieldError('amount', COPY.amountError);
@@ -279,7 +268,6 @@
     return {
       depositor,
       account,
-      contact,
       amount,
       notes: notesInput ? notesInput.value.trim() : ''
     };
@@ -327,12 +315,10 @@
       access_key: WEB3FORMS_ACCESS_KEY,
       subject: COPY.subject(receipt.certificateId, data.depositor, data.amount),
       from_name: COPY.fromName,
-      email: data.contact,
       botcheck: false,
       [labels.certificate]: receipt.certificateId,
       [labels.depositor]: data.depositor,
       [labels.account]: data.account,
-      [labels.contact]: data.contact,
       [labels.principal]: `${formatNumber(data.amount)} DC`,
       [labels.product]: EN ? 'Joint Clearing Demand Deposit' : '联合清算活期存单',
       [labels.rate]: `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`,
@@ -387,7 +373,6 @@
     setText('deposit-receipt-rate', `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`);
     setText('deposit-receipt-yield', `${formatNumber(receipt.weeklyInterest)} DC`);
     setText('deposit-receipt-value-date', formatDate(receipt.valueDate));
-    setText('deposit-receipt-email', data.contact);
     setText('deposit-success-lede', COPY.receiptLede(2));
     if (successDialog) successDialog.showModal();
   }
@@ -420,7 +405,6 @@
 
     if (depositorInput) depositorInput.addEventListener('input', () => clearFieldError('depositor'));
     if (accountInput) accountInput.addEventListener('input', () => clearFieldError('account'));
-    if (emailInput) emailInput.addEventListener('input', () => clearFieldError('email'));
     if (consentInput) {
       consentInput.addEventListener('change', () => {
         clearFieldError('consent');
