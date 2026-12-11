@@ -133,7 +133,7 @@
         </section>
 
         <section class="section" id="open" aria-labelledby="open-title">
-          <header class="section-head"><span class="section-number" aria-hidden="true">02</span><div class="section-heading"><p class="eyebrow">OPEN DEMAND DEPOSIT / CERTIFICATE</p><h2 id="open-title">Deposit Details</h2></div><div class="section-side"><span class="live-inline">CERTIFICATE / EFB-DP</span><p>The demand certificate is issued after funds verification and delivered to the contact email.</p></div></header>
+          <header class="section-head"><span class="section-number" aria-hidden="true">02</span><div class="section-heading"><p class="eyebrow">OPEN DEMAND DEPOSIT / CERTIFICATE</p><h2 id="open-title">Deposit Details</h2></div><div class="section-side"><span class="live-inline">CERTIFICATE / EFB-DP</span><p>The demand certificate is issued after funds verification; its status is recorded in the bank console.</p></div></header>
 
           <div class="application-panel">
             <div class="application-form-wrap">
@@ -146,8 +146,6 @@
                   <div class="field"><label for="depositor"><span>Depositor <i class="required" aria-hidden="true">*</i></span><em class="label-en">DEPOSITOR</em></label><input id="depositor" name="depositor" type="text" autocomplete="name" maxlength="48" required aria-required="true" placeholder="Individual name or consortium" aria-describedby="depositor-error"><p class="field-error" id="depositor-error"></p></div>
                   <div class="field"><label for="deposit-account"><span>Settlement account <i class="required" aria-hidden="true">*</i></span><em class="label-en">SETTLEMENT ACCOUNT</em></label><input id="deposit-account" name="account" type="text" autocomplete="off" maxlength="48" required aria-required="true" placeholder="Account ID or company code" aria-describedby="account-error"><p class="field-error" id="account-error"></p></div>
                 </div>
-
-                <div class="field"><label for="contact-email"><span>Contact email <i class="required" aria-hidden="true">*</i></span><em class="label-en">CONTACT EMAIL</em></label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="120" required aria-required="true" placeholder="Email for deposit confirmation" aria-describedby="email-error"><p class="field-error" id="email-error"></p></div>
 
                 <div class="form-row form-row--amount">
                   <div class="field"><label for="deposit-amount"><span>Principal <i class="required" aria-hidden="true">*</i></span><em class="label-en">AMOUNT / DC</em></label><div class="amount-input"><span class="amount-prefix" aria-hidden="true">DC</span><input id="deposit-amount" name="amount" type="text" inputmode="numeric" value="1,000,000" maxlength="13" required aria-required="true" aria-describedby="amount-help amount-error"></div><div class="quick-amounts" id="deposit-quick-amounts" role="group" aria-label="Quick deposit amount"></div><div class="field-foot"><p class="field-help" id="amount-help">Minimum 100,000 DC · maximum 10,000,000 DC per certificate · fixed 2.00% weekly rate.</p><p class="field-error" id="amount-error"></p></div></div>
@@ -189,12 +187,12 @@
     <div class="modal-shell">
       <div class="success-top"><span class="eyebrow">DEPOSIT INSTRUCTION RECEIVED</span><button type="button" class="modal-close modal-close--light" data-close aria-label="Close deposit receipt"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
       <div class="success-body"><span class="success-mark" aria-hidden="true"><svg><use href="#i-check"></use></svg></span><p class="eyebrow">EFB DEPOSIT DESK / RECEIPT</p><h2 id="deposit-success-title">Demand Deposit Instruction Received</h2><p class="success-lede" id="deposit-success-lede">Your demand deposit instruction has been delivered to the bank review inbox. Certificate issuance follows review within 2 business days.</p>
-        <dl class="receipt"><div><dt>Certificate ID</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>Depositor</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>Settlement account</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>Principal</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>Weekly rate</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>Estimated weekly interest</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>Value date</dt><dd id="deposit-receipt-value-date">—</dd></div><div><dt>Contact email</dt><dd id="deposit-receipt-email">—</dd></div></dl>
+        <dl class="receipt"><div><dt>Certificate ID</dt><dd id="deposit-receipt-id">—</dd></div><div><dt>Depositor</dt><dd id="deposit-receipt-depositor">—</dd></div><div><dt>Settlement account</dt><dd id="deposit-receipt-account">—</dd></div><div><dt>Principal</dt><dd id="deposit-receipt-amount">—</dd></div><div><dt>Weekly rate</dt><dd id="deposit-receipt-rate">—</dd></div><div><dt>Estimated weekly interest</dt><dd id="deposit-receipt-yield">—</dd></div><div><dt>Value date</dt><dd id="deposit-receipt-value-date">—</dd></div></dl>
         <div class="success-actions"><button type="button" class="button button--ghost" data-close>Continue browsing</button><button type="button" class="button button--ink" id="deposit-submit-another">Open another</button></div><p class="modal-fineprint">This page sends deposit details to the bank review inbox through Web3Forms. Do not submit real sensitive information.</p>
       </div>
     </div>
   </dialog>
 
-  <script src="./deposit.js?v=2"></script>
+  <script src="./deposit.js?v=3"></script>
 </body>
 </html>
