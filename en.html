@@ -7710,7 +7710,24 @@ textarea:focus-visible {
 
 
 
-  </style>
+  
+.footer-deposit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: .04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-deposit-link:hover {
+  color: var(--ink);
+}
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -7981,7 +7998,7 @@ textarea:focus-visible {
                   </div>
                   <div class="field">
                     <label for="company"><span>Company Code <i class="required" aria-hidden="true">*</i></span><em class="label-en">COMPANY CODE</em></label>
-                    <input id="company" name="company" type="text" placeholder="e.g. YLG / YuLun" autocomplete="organization" maxlength="48" required aria-required="true" aria-describedby="company-error">
+                    <input id="company" name="company" type="text" placeholder="e.g. NF-07 / Northwind Industries" autocomplete="organization" maxlength="48" required aria-required="true" aria-describedby="company-error">
                     <p class="field-error" id="company-error"></p>
                   </div>
                 </div>
@@ -8111,6 +8128,7 @@ textarea:focus-visible {
           <div class="footer-brand">
             <b>ENDFIELD SETTLEMENT BANK</b>
             <span id="footer-bank-line">Endfield Settlement Bank · Joint Clearing Network Node 07</span>
+            <a class="footer-deposit-link" href="./deposit-en.html">Term Deposits / 定期存单 ↗</a>
           </div>
           <div class="footer-grid" aria-hidden="true"></div>
           <p class="footer-disclaimer">This page is a visual and interaction demo. All data is fictional and does not constitute real lending or investment advice. Amounts are in Dispatch Credit (DC).</p>
