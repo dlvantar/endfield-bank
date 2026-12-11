@@ -9,33 +9,52 @@
   const pad = (value) => String(value).padStart(2, '0');
   const formatNumber = (value) => numberFormat.format(Math.round(Number(value) || 0));
   const formatRate = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0).toFixed(2);
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
   const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
   const WEB3FORMS_ACCESS_KEY = 'a05fb9e5-054b-4fe2-a19d-33fd2a3016ef';
   const WEB3FORMS_TIMEOUT = 20000;
+  const SUPABASE_TIMEOUT = 15000;
+  const SUPABASE = window.EFB_SUPABASE || null;
 
-  const MIN_AMOUNT = 100000;
-  const MAX_AMOUNT = 10000000;
   const DEFAULT_AMOUNT = 1000000;
-  const WEEKLY_RATE = 2.00;
+  const DEFAULT_SETTINGS = {
+    weeklyRate: 2.00,
+    minAmount: 100000,
+    maxAmount: 10000000,
+    productNameZh: '联合清算活期存单',
+    productNameEn: 'Joint Clearing Demand Deposit',
+    noticeZh: '',
+    noticeEn: ''
+  };
+
+  let weeklyRate = DEFAULT_SETTINGS.weeklyRate;
+  let minAmount = DEFAULT_SETTINGS.minAmount;
+  let maxAmount = DEFAULT_SETTINGS.maxAmount;
+  let productNameZh = DEFAULT_SETTINGS.productNameZh;
+  let productNameEn = DEFAULT_SETTINGS.productNameEn;
+  let noticeZh = DEFAULT_SETTINGS.noticeZh;
+  let noticeEn = DEFAULT_SETTINGS.noticeEn;
 
   const COPY = EN ? {
-    weeklyUnit: '% / WK',
     quickAria: (amount) => `Fill ${formatNumber(amount)} DC`,
     depositorError: 'Enter a depositor name of at least 2 characters.',
     accountError: 'Enter a valid settlement account or company code.',
-    amountError: `Enter an amount between ${formatNumber(MIN_AMOUNT)} and ${formatNumber(MAX_AMOUNT)} DC.`,
+    amountError: (min, max) => `Enter an amount between ${formatNumber(min)} and ${formatNumber(max)} DC.`,
     consentError: 'Please accept the deposit terms before submitting.',
     alertCount: (count) => `Please review ${count} highlighted ${count === 1 ? 'field' : 'fields'} and submit again.`,
-    sending: 'Sending the deposit instruction through Web3Forms…',
-    sent: 'Demand deposit instruction sent to the bank review inbox.',
-    failed: (message) => `Send failed: ${message}`,
-    notSentAlert: 'The deposit instruction was not sent. Check your connection and try again.',
+    saving: 'Adding the deposit instruction to the review queue…',
+    savingEmail: 'Saved to the review queue. Sending the email notification…',
+    sent: 'Demand deposit instruction added to the review queue.',
+    savedNoEmail: 'Saved to the review queue. The email notification could not be sent, but the deposit is available in the admin console.',
+    failed: (message) => `Submit failed: ${message}`,
+    notSentAlert: 'The deposit instruction was not saved. Check your connection and try again.',
+    dbUnavailable: 'The deposit database is not configured. Please contact the bank administrator.',
     button: 'Submit Deposit',
     buttonSending: 'Sending deposit…',
     buttonSub: 'SUBMIT DEPOSIT',
     buttonSubSending: 'SENDING VIA SECURE MAIL',
-    receiptLede: (days) => `Your demand deposit instruction has been delivered to the bank review inbox. Certificate issuance follows review within ${days} business days; weekly interest accrues from the value date.`,
+    receiptLede: (days) => `Your demand deposit instruction is in the bank review queue. Certificate issuance follows review within ${days} business days; weekly interest accrues from the value date.`,
     subject: (id, depositor, amount) => `[EFB EN] Demand Deposit ${id} · ${depositor} · ${formatNumber(amount)} DC`,
     fromName: 'Endfield Settlement Bank · Demand Deposit',
     consentValue: 'Accepted',
@@ -54,22 +73,24 @@
       consent: 'Terms'
     }
   } : {
-    weeklyUnit: '% / 周',
     quickAria: (amount) => `填入 ${formatNumber(amount)} 调度券`,
     depositorError: '请输入至少 2 个字符的存款人名称。',
     accountError: '请输入有效的结算账户或公司代码。',
-    amountError: `存入金额需在 ${formatNumber(MIN_AMOUNT)}–${formatNumber(MAX_AMOUNT)} DC 之间。`,
+    amountError: (min, max) => `存入金额需在 ${formatNumber(min)}–${formatNumber(max)} DC 之间。`,
     consentError: '提交前请确认活期存单条款。',
     alertCount: (count) => `请检查 ${count} 项标记的资料后重新提交。`,
-    sending: '正在通过 Web3Forms 提交活期存单…',
-    sent: '活期存单申请已发送至银行审核邮箱。',
-    failed: (message) => `发送失败：${message}`,
-    notSentAlert: '活期存单申请未能发送，请检查网络后重试。',
+    saving: '正在将存单写入审核队列…',
+    savingEmail: '存单已入队，正在发送邮件通知…',
+    sent: '活期存单已提交至审核队列。',
+    savedNoEmail: '存单已进入审核队列；邮件通知未发送，但管理端仍可查看和处理。',
+    failed: (message) => `提交失败：${message}`,
+    notSentAlert: '存单未能进入审核队列，请检查网络后重试。',
+    dbUnavailable: '存单数据库尚未配置，请联系银行管理员。',
     button: '提交存单',
     buttonSending: '正在发送存单…',
     buttonSub: 'SUBMIT DEPOSIT',
     buttonSubSending: 'SENDING VIA SECURE MAIL',
-    receiptLede: (days) => `活期存单申请已送达银行审核邮箱。核验后将在 ${days} 个工作日内完成存单开立，周利息自起息日起计算。`,
+    receiptLede: (days) => `活期存单申请已进入银行审核队列。核验后将在 ${days} 个工作日内完成存单开立，周利息自起息日起计算。`,
     subject: (id, depositor, amount) => `[EFB] 活期存单申请 ${id} · ${depositor} · ${formatNumber(amount)} DC`,
     fromName: '终末地联合结算银行 · 活期存单',
     consentValue: '已确认',
@@ -117,6 +138,10 @@
 
   let sending = false;
 
+  function productName() {
+    return EN ? productNameEn : productNameZh;
+  }
+
   function updateClock() {
     const now = new Date();
     const date = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
@@ -142,7 +167,7 @@
     const previous = amountInput.value;
     const caret = preserveCaret && amountInput.selectionStart !== null ? amountInput.selectionStart : previous.length;
     const digitsBefore = previous.slice(0, caret).replace(/\D/g, '').length;
-    const digits = previous.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 9);
+    const digits = previous.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12);
     const formatted = digits ? formatNumber(Number(digits)) : '';
     amountInput.value = formatted;
 
@@ -168,30 +193,130 @@
     return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
   }
 
+  function formatISODate(date) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
   function formatMailTime(date) {
     return `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function amountHelpText() {
+    if (EN) {
+      return `Minimum ${formatNumber(minAmount)} DC · maximum ${formatNumber(maxAmount)} DC per certificate · fixed ${formatRate(weeklyRate)}% weekly rate.`;
+    }
+    return `起存金额 ${formatNumber(minAmount)} DC，单笔上限 ${formatNumber(maxAmount)} DC，周利率固定 ${formatRate(weeklyRate)}%。`;
+  }
+
+  function applySettings(settings) {
+    if (!settings) return;
+    const nextRate = Number(settings.weeklyRate);
+    const nextMin = Number(settings.minAmount);
+    const nextMax = Number(settings.maxAmount);
+
+    if (Number.isFinite(nextRate) && nextRate > 0) weeklyRate = nextRate;
+    if (Number.isFinite(nextMin) && nextMin > 0) minAmount = nextMin;
+    if (Number.isFinite(nextMax) && nextMax >= minAmount) maxAmount = nextMax;
+    if (maxAmount < minAmount) maxAmount = minAmount;
+    productNameZh = String(settings.productNameZh || productNameZh);
+    productNameEn = String(settings.productNameEn || productNameEn);
+    noticeZh = String(settings.noticeZh || '');
+    noticeEn = String(settings.noticeEn || '');
+
+    setText('deposit-hero-rate', `${formatRate(weeklyRate)}%`);
+    setText('deposit-rate-stat', formatRate(weeklyRate));
+    setText('deposit-fixed-rate', `${formatRate(weeklyRate)}%`);
+    setText('deposit-rate-inline', `${formatRate(weeklyRate)}%`);
+    setText('deposit-terms-rate', `${formatRate(weeklyRate)}%`);
+    setText('deposit-min-value', formatNumber(minAmount));
+    setText('deposit-hero-title', productName());
+    setText('deposit-product-type', productName());
+
+    const help = document.getElementById('amount-help');
+    if (help) help.textContent = amountHelpText();
+
+    const notice = EN ? noticeEn : noticeZh;
+    const noticeElement = document.getElementById('deposit-settings-notice');
+    if (noticeElement) {
+      noticeElement.textContent = notice;
+      noticeElement.hidden = !notice;
+    }
+
+    if (amountInput) {
+      const current = getAmount();
+      if (!current || current < minAmount || current > maxAmount) {
+        amountInput.value = formatNumber(clamp(DEFAULT_AMOUNT, minAmount, maxAmount));
+      }
+      maxAmount = Math.max(maxAmount, minAmount);
+    }
+
+    renderQuickAmounts();
+    updateEstimate();
+  }
+
+  async function loadRemoteSettings() {
+    if (!SUPABASE || !SUPABASE.url || !SUPABASE.key || !SUPABASE.settingsTable) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), SUPABASE_TIMEOUT);
+    try {
+      const response = await fetch(`${SUPABASE.url}/rest/v1/${SUPABASE.settingsTable}?select=*&id=eq.1`, {
+        headers: {
+          apikey: SUPABASE.key,
+          Authorization: `Bearer ${SUPABASE.key}`,
+          Accept: 'application/json'
+        },
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      if (!response.ok) return;
+      const rows = await response.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (!row) return;
+      applySettings({
+        weeklyRate: row.weekly_rate,
+        minAmount: row.min_amount,
+        maxAmount: row.max_amount,
+        productNameZh: row.product_name_zh,
+        productNameEn: row.product_name_en,
+        noticeZh: row.notice_zh,
+        noticeEn: row.notice_en
+      });
+    } catch (error) {
+      // The public form keeps its safe defaults when settings are unavailable.
+    } finally {
+      window.clearTimeout(timeout);
+    }
   }
 
   function renderQuickAmounts() {
     const container = $('#deposit-quick-amounts');
     if (!container) return;
-    const values = [100000, 500000, 1000000, 10000000].filter((value) => value >= MIN_AMOUNT && value <= MAX_AMOUNT);
+    const candidates = [
+      minAmount,
+      Math.min(500000, maxAmount),
+      Math.min(1000000, maxAmount),
+      maxAmount
+    ].map((value) => Math.round(value));
+    const values = Array.from(new Set(candidates))
+      .filter((value) => value >= minAmount && value <= maxAmount)
+      .sort((a, b) => a - b);
+
     container.innerHTML = values.map((value) => `
-      <button type="button" class="quick-chip${value === DEFAULT_AMOUNT ? ' is-active' : ''}" data-amount="${value}" aria-label="${COPY.quickAria(value)}" aria-pressed="${value === DEFAULT_AMOUNT}">${formatNumber(value)}</button>
+      <button type="button" class="quick-chip${value === getAmount() ? ' is-active' : ''}" data-amount="${value}" aria-label="${COPY.quickAria(value)}" aria-pressed="${value === getAmount()}">${formatNumber(value)}</button>
     `).join('');
   }
 
   function updateEstimate() {
     const amount = getAmount();
     const safeAmount = Math.max(0, amount);
-    const weeklyInterest = safeAmount * (WEEKLY_RATE / 100);
+    const weeklyInterest = safeAmount * (weeklyRate / 100);
     const hasAmount = safeAmount > 0;
 
     setText('deposit-weekly-interest', hasAmount ? formatNumber(weeklyInterest) : '—');
     setText('deposit-principal', hasAmount ? formatNumber(safeAmount) : '—');
-    setText('deposit-rate-inline', `${formatRate(WEEKLY_RATE)}%`);
+    setText('deposit-rate-inline', `${formatRate(weeklyRate)}%`);
     setText('deposit-principal-detail', hasAmount ? `${formatNumber(safeAmount)} DC` : '—');
-    setText('deposit-rate-detail', `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`);
+    setText('deposit-rate-detail', `${formatRate(weeklyRate)}% / ${EN ? 'week' : '周'}`);
     setText('deposit-weekly-detail', hasAmount ? `${formatNumber(weeklyInterest)} DC` : '—');
 
     $$('#deposit-quick-amounts .quick-chip').forEach((chip) => {
@@ -246,8 +371,8 @@
       setFieldError('account', COPY.accountError);
       errors.push({ input: accountInput });
     }
-    if (!amount || amount < MIN_AMOUNT || amount > MAX_AMOUNT) {
-      setFieldError('amount', COPY.amountError);
+    if (!amount || amount < minAmount || amount > maxAmount) {
+      setFieldError('amount', COPY.amountError(minAmount, maxAmount));
       errors.push({ input: amountInput });
     }
     if (!consentInput || !consentInput.checked) {
@@ -260,7 +385,12 @@
       const first = errors[0].input;
       if (first) {
         first.focus();
-        if (first.closest('.consent-row')) first.closest('.consent-row').scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+        if (first.closest('.consent-row')) {
+          first.closest('.consent-row').scrollIntoView({
+            block: 'center',
+            behavior: reducedMotion ? 'auto' : 'smooth'
+          });
+        }
       }
       return null;
     }
@@ -282,7 +412,7 @@
   function buildReceipt(data) {
     return {
       certificateId: makeCertificateId(),
-      weeklyInterest: data.amount * (WEEKLY_RATE / 100),
+      weeklyInterest: data.amount * (weeklyRate / 100),
       valueDate: new Date(),
       submittedAt: new Date()
     };
@@ -307,6 +437,65 @@
     if (form) form.setAttribute('aria-busy', String(submitting));
   }
 
+  async function saveDeposit(data, receipt) {
+    if (!SUPABASE || !SUPABASE.url || !SUPABASE.key || !SUPABASE.depositsTable) {
+      throw new Error(COPY.dbUnavailable);
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), SUPABASE_TIMEOUT);
+    const payload = {
+      certificate_id: receipt.certificateId,
+      depositor: data.depositor,
+      settlement_account: data.account,
+      principal: data.amount,
+      weekly_rate: weeklyRate,
+      weekly_interest: receipt.weeklyInterest,
+      value_date: formatISODate(receipt.valueDate),
+      instructions: data.notes || null,
+      source_page: window.location.href.split('#')[0]
+    };
+
+    try {
+      const response = await fetch(`${SUPABASE.url}/rest/v1/${SUPABASE.depositsTable}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE.key,
+          Authorization: `Bearer ${SUPABASE.key}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        let result = null;
+        try {
+          result = await response.json();
+        } catch (error) {
+          // Use the HTTP status below.
+        }
+        const message = result && (result.message || result.hint || result.details)
+          ? (result.message || result.hint || result.details)
+          : `HTTP ${response.status}`;
+        throw new Error(message);
+      }
+      return true;
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        throw new Error(EN ? 'The deposit database timed out. Please try again.' : '存单数据库响应超时，请稍后重试。');
+      }
+      if (error instanceof TypeError) {
+        throw new Error(EN ? 'Could not reach the deposit database. Check your connection and try again.' : '无法连接存单数据库，请检查网络后重试。');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
   async function sendDepositEmail(data, receipt) {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), WEB3FORMS_TIMEOUT);
@@ -320,8 +509,8 @@
       [labels.depositor]: data.depositor,
       [labels.account]: data.account,
       [labels.principal]: `${formatNumber(data.amount)} DC`,
-      [labels.product]: EN ? 'Joint Clearing Demand Deposit' : '联合清算活期存单',
-      [labels.rate]: `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`,
+      [labels.product]: productName(),
+      [labels.rate]: `${formatRate(weeklyRate)}% / ${EN ? 'week' : '周'}`,
       [labels.weeklyInterest]: `${formatNumber(receipt.weeklyInterest)} DC`,
       [labels.valueDate]: formatDate(receipt.valueDate),
       [labels.instructions]: data.notes || (EN ? 'None' : '无'),
@@ -357,8 +546,8 @@
       }
       return result;
     } catch (error) {
-      if (error.name === 'AbortError') throw new Error(EN ? 'The email service timed out. Please try again.' : '邮件服务响应超时，请稍后重试。');
-      if (error instanceof TypeError) throw new Error(EN ? 'Could not reach the email service. Check your connection and try again.' : '无法连接邮件服务，请检查网络后重试。');
+      if (error.name === 'AbortError') throw new Error(EN ? 'The email service timed out.' : '邮件服务响应超时。');
+      if (error instanceof TypeError) throw new Error(EN ? 'Could not reach the email service.' : '无法连接邮件服务。');
       throw error;
     } finally {
       window.clearTimeout(timeout);
@@ -370,7 +559,7 @@
     setText('deposit-receipt-depositor', data.depositor);
     setText('deposit-receipt-account', data.account);
     setText('deposit-receipt-amount', `${formatNumber(data.amount)} DC`);
-    setText('deposit-receipt-rate', `${formatRate(WEEKLY_RATE)}% / ${EN ? 'week' : '周'}`);
+    setText('deposit-receipt-rate', `${formatRate(weeklyRate)}% / ${EN ? 'week' : '周'}`);
     setText('deposit-receipt-yield', `${formatNumber(receipt.weeklyInterest)} DC`);
     setText('deposit-receipt-value-date', formatDate(receipt.valueDate));
     setText('deposit-success-lede', COPY.receiptLede(2));
@@ -380,7 +569,7 @@
   function resetForm() {
     if (!form) return;
     form.reset();
-    if (amountInput) amountInput.value = formatNumber(DEFAULT_AMOUNT);
+    if (amountInput) amountInput.value = formatNumber(clamp(DEFAULT_AMOUNT, minAmount, maxAmount));
     renderQuickAmounts();
     clearAllErrors();
     setSubmitStatus('');
@@ -399,7 +588,9 @@
       amountInput.addEventListener('blur', () => {
         formatAmountField(false);
         const amount = getAmount();
-        if (amount > 0 && (amount < MIN_AMOUNT || amount > MAX_AMOUNT)) setFieldError('amount', COPY.amountError);
+        if (amount > 0 && (amount < minAmount || amount > maxAmount)) {
+          setFieldError('amount', COPY.amountError(minAmount, maxAmount));
+        }
       });
     }
 
@@ -434,15 +625,22 @@
 
       const receipt = buildReceipt(data);
       sending = true;
-      setSubmitStatus(COPY.sending, 'pending');
       setSubmitting(true);
+      setSubmitStatus(COPY.saving, 'pending');
 
       try {
-        await sendDepositEmail(data, receipt);
-        setSubmitStatus(COPY.sent, 'success');
+        await saveDeposit(data, receipt);
+        setSubmitStatus(COPY.savingEmail, 'pending');
+        let emailWarning = false;
+        try {
+          await sendDepositEmail(data, receipt);
+        } catch (emailError) {
+          emailWarning = true;
+        }
+        setSubmitStatus(emailWarning ? COPY.savedNoEmail : COPY.sent, 'success');
         showReceipt(data, receipt);
       } catch (error) {
-        const message = error.message || (EN ? 'Unable to send the deposit instruction.' : '无法发送存单申请。');
+        const message = error.message || (EN ? 'Unable to submit the deposit instruction.' : '无法提交存单申请。');
         setSubmitStatus(COPY.failed(message), 'error');
         showFormAlert(COPY.notSentAlert);
         submitStatus?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -483,6 +681,7 @@
     updateEstimate();
     wireForm();
     wireDialogs();
+    loadRemoteSettings();
   }
 
   init();
