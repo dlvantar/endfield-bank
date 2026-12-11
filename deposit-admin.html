@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="./deposit.css?v=3">
-  <link rel="stylesheet" href="./deposit-admin.css?v=3">
+  <link rel="stylesheet" href="./deposit-admin.css?v=4">
   <script src="./supabase-config.js"></script>
 </head>
 <body>
@@ -95,27 +95,27 @@
           <div class="admin-login-intro">
             <p class="eyebrow"><span class="eyebrow-slash" aria-hidden="true"></span> DEPOSIT OPERATIONS / RESTRICTED</p>
             <h1>存款<span>管理端</span></h1>
-            <p class="admin-login-lede">活期存单审核、存单记录与产品参数控制台。所有操作直接写入 Supabase，并由 RLS 保护。</p>
+            <p class="admin-login-lede">活期存单审核、存单记录与产品参数控制台。使用独立的 32 位动态密钥进入；密钥每 120 秒轮换。</p>
             <div class="admin-login-rules">
-              <div><span>01</span><b>管理员账号</b><em>SUPABASE AUTH</em></div>
-              <div><span>02</span><b>存单数据库</b><em>POSTGRES / RLS</em></div>
-              <div><span>03</span><b>访问控制</b><em>AUTHENTICATED ONLY</em></div>
+              <div><span>01</span><b>32 位动态密钥</b><em>120S ROTATION</em></div>
+              <div><span>02</span><b>存单数据库</b><em>SUPABASE / RLS</em></div>
+              <div><span>03</span><b>访问控制</b><em>KEY GATED / RESTRICTED</em></div>
             </div>
             <div class="admin-login-stamp" aria-hidden="true"><span>EFB</span><b>DEPOSIT CONTROL</b><em>NODE 07 / AUTHORIZED ACCESS</em></div>
           </div>
 
           <div class="admin-login-card">
             <div class="form-head">
-              <div><span class="form-code">SUPABASE AUTH / ADMIN</span><h2>管理员登录</h2></div>
-              <span class="form-secure"><svg aria-hidden="true"><use href="#i-lock"></use></svg>加密验证</span>
+              <div><span class="form-code">ACCESS KEY / 32-DIGIT</span><h2>动态密钥验证</h2></div>
+              <span class="form-secure"><svg aria-hidden="true"><use href="#i-lock"></use></svg>动态密钥</span>
             </div>
             <form id="admin-login-form" novalidate>
-              <div class="field"><label for="admin-email"><span>管理员邮箱</span><em class="label-en">EMAIL</em></label><input id="admin-email" name="email" type="email" autocomplete="username" required placeholder="admin@example.com"></div>
-              <div class="field"><label for="admin-password"><span>密码</span><em class="label-en">PASSWORD</em></label><input id="admin-password" name="password" type="password" autocomplete="current-password" required placeholder="输入管理员密码"></div>
+              <div class="field admin-key-field"><label for="admin-key"><span>32 位动态密钥</span><em class="label-en">ACCESS KEY</em></label><input id="admin-key" name="access-key" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="39" required placeholder="XXXX XXXX XXXX XXXX XXXX XXXX XXXX XXXX"></div>
+              <div class="admin-key-clock"><span>当前周期剩余</span><b id="admin-key-countdown">--</b><em>SECONDS / 120</em></div>
               <div class="form-alert" id="admin-login-error" role="alert" hidden><span aria-hidden="true">!</span><p></p></div>
-              <button type="submit" class="submit-button admin-login-submit" id="admin-login-submit"><span class="submit-copy"><b>登录管理端</b><em>SIGN IN</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button>
+              <button type="submit" class="submit-button admin-login-submit" id="admin-login-submit"><span class="submit-copy"><b>验证并进入</b><em>VERIFY KEY</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button>
             </form>
-            <p class="admin-login-note"><span aria-hidden="true">///</span> 仅限已在 Supabase 创建的管理员账号。系统不开放注册；请勿共享管理员密码。</p>
+            <p class="admin-login-note"><span aria-hidden="true">///</span> 请使用独立 EndfieldKeygen 程序生成当前周期的 32 位密钥。密钥每 120 秒轮换，网页不会保存密钥。</p>
           </div>
         </section>
 
@@ -205,6 +205,6 @@
     </div>
   </dialog>
 
-  <script src="./deposit-admin.js?v=2"></script>
+  <script src="./deposit-admin.js?v=3"></script>
 </body>
 </html>
