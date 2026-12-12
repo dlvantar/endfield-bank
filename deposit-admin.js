@@ -89,6 +89,7 @@
     detailId: $('#detail-id'),
     detailCertificate: $('#detail-certificate'),
     detailCreated: $('#detail-created'),
+    detailDiscord: $('#detail-discord'),
     detailDepositor: $('#detail-depositor'),
     detailAccount: $('#detail-account'),
     detailPrincipal: $('#detail-principal'),
@@ -485,7 +486,7 @@
     els.depositsBody.innerHTML = rows.map((record) => `
       <tr>
         <td><span class="admin-cert">${escapeHTML(record.certificate_id || '—')}</span></td>
-        <td><span class="admin-depositor">${escapeHTML(record.depositor || '—')}</span><span class="admin-account">${escapeHTML(record.settlement_account || '—')}</span></td>
+        <td><span class="admin-depositor">${escapeHTML(record.depositor || '—')}</span><span class="admin-account">${escapeHTML(record.settlement_account || '—')}</span><span class="admin-discord">${escapeHTML(discordLabel(record))}</span></td>
         <td><span class="admin-money">${formatNumber(record.principal)} DC</span></td>
         <td><span class="admin-money">${formatNumber(record.weekly_interest)} DC</span></td>
         <td>${accrualCell(record)}</td>
@@ -495,6 +496,13 @@
       </tr>
     `).join('');
     if (els.depositsEmpty) els.depositsEmpty.hidden = rows.length > 0 || loading;
+  }
+
+  function discordLabel(record) {
+    const username = String(record?.discord_username || '').trim();
+    const id = String(record?.discord_id || '').trim();
+    if (!username && !id) return '未绑定 Discord';
+    return `@${username || 'discord'}${id ? ` · ${id}` : ''}`;
   }
 
   function setLoanError(message) {
@@ -532,7 +540,7 @@
       return `
         <tr>
           <td><span class="admin-cert">${escapeHTML(record.application_id || '—')}</span></td>
-          <td><span class="admin-depositor">${escapeHTML(record.applicant || '—')}</span><span class="admin-account">${escapeHTML(record.company || '无公司')}</span></td>
+          <td><span class="admin-depositor">${escapeHTML(record.applicant || '—')}</span><span class="admin-account">${escapeHTML(record.company || '无公司')}</span><span class="admin-discord">${escapeHTML(discordLabel(record))}</span></td>
           <td><span class="admin-money">${formatNumber(record.amount)} DC</span></td>
           <td><span class="admin-money">${escapeHTML(String(record.term_weeks || '—'))} 周 · ${rate}%</span></td>
           <td><span class="admin-money">${formatNumber(record.total_repayment)} DC</span></td>
@@ -654,6 +662,7 @@
     if (els.detailId) els.detailId.value = record.id;
     if (els.detailCertificate) els.detailCertificate.textContent = record.certificate_id || '—';
     if (els.detailCreated) els.detailCreated.textContent = `提交于 ${formatDateTime(record.created_at)}`;
+    if (els.detailDiscord) els.detailDiscord.textContent = discordLabel(record);
     if (els.detailDepositor) els.detailDepositor.value = record.depositor || '';
     if (els.detailAccount) els.detailAccount.value = record.settlement_account || '';
     if (els.detailPrincipal) els.detailPrincipal.value = Number(record.principal || 0);
