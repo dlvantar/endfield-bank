@@ -7732,9 +7732,7 @@ textarea:focus-visible {
   <script>
     (function () {
       try {
-        if (new URLSearchParams(window.location.search).get('embed') === '1') {
-          document.documentElement.classList.add('admin-embed-boot');
-        }
+        document.documentElement.classList.add('admin-embed-boot');
       } catch (error) {}
     })();
   </script>
@@ -7742,6 +7740,8 @@ textarea:focus-visible {
     html.admin-embed-boot #public-view,
     html.admin-embed-boot #admin-gate-view { display: none !important; }
     html.admin-embed-boot body { background: var(--paper); }
+    html.admin-embedded .admin-exit,
+    html.admin-embedded .admin-toc-exit { display: none !important; }
     #embedded-admin-error {
       position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center;
       padding: 30px; background: #f4f1e8; color: #121514;
@@ -9199,6 +9199,7 @@ textarea:focus-visible {
   let adminInitialized = false;
   let adminDirty = false;
   let adminAuthorized = false;
+  const IS_EMBEDDED_ADMIN = new URLSearchParams(window.location.search).get('embed') === '1';
   let currentTerm = Number(state.application.defaultTerm) || 9;
   let lastPublicScroll = 0;
 
@@ -11316,6 +11317,10 @@ textarea:focus-visible {
   }
 
   function closeAdminView() {
+    if (IS_EMBEDDED_ADMIN) {
+      if (adminAuthorized) openAdminView();
+      return;
+    }
     if (!adminView || !publicView) return;
 
     const wasProtected = !adminView.hidden || (gateView && !gateView.hidden);
@@ -11347,6 +11352,10 @@ textarea:focus-visible {
   }
 
   function handleRoute() {
+    if (IS_EMBEDDED_ADMIN) {
+      if (adminAuthorized) openAdminView();
+      return;
+    }
     if (window.location.hash === '#admin') {
       openAdminView();
     } else {
@@ -11465,7 +11474,6 @@ textarea:focus-visible {
 
   async function restoreEmbeddedAdminSession() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('embed') !== '1') return;
     const token = params.get('session') || '';
     const config = window.EFB_SUPABASE;
     if (!token || !config || !config.url || !config.key) {
@@ -11492,6 +11500,7 @@ textarea:focus-visible {
       adminAuthorized = true;
       await new Promise((resolve) => window.setTimeout(resolve, 700));
       document.documentElement.classList.remove('admin-embed-boot');
+      document.documentElement.classList.add('admin-embedded');
       if (publicView) publicView.hidden = true;
       if (gateView) gateView.hidden = true;
       window.location.hash = '#admin';
