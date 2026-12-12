@@ -7728,7 +7728,8 @@ textarea:focus-visible {
   color: var(--ink);
 }
 </style>
-  <script src="./supabase-config.js?v=1"></script>
+  <script src="./supabase-config.js?v=2"></script>
+  <link rel="stylesheet" href="./discord-auth.css?v=1">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -7984,14 +7985,16 @@ textarea:focus-visible {
                 <span class="form-secure"><svg aria-hidden="true"><use href="#i-lock"></use></svg>Encrypted transmission</span>
               </div>
 
-              <form id="loan-form" novalidate>
+              <form id="loan-form" novalidate data-discord-gated>
                 <input type="checkbox" name="botcheck" id="botcheck" class="form-botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="form-alert" id="form-alert" role="alert" hidden>
                   <span aria-hidden="true">!</span>
                   <p>Please review the highlighted fields and submit again.</p>
                 </div>
 
-                <div class="form-row">
+                                <div data-discord-auth></div>
+
+<div class="form-row">
                   <div class="field">
                     <label for="username"><span>Username <i class="required" aria-hidden="true">*</i></span><em class="label-en">USERNAME</em></label>
                     <input id="username" name="username" type="text" placeholder="Enter your settlement account username" autocomplete="username" maxlength="32" required aria-required="true" aria-describedby="username-error">
@@ -8236,6 +8239,9 @@ textarea:focus-visible {
       </div>
     </div>
   </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-auth.js?v=1"></script>
 
   <script>
 (() => {
@@ -8922,10 +8928,21 @@ textarea:focus-visible {
       throw new Error('Database configuration is missing.');
     }
 
+    const isEnglishPage = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    if (!window.EFB_AUTH || typeof window.EFB_AUTH.getRequiredIdentity !== 'function') {
+      throw new Error(isEnglishPage
+        ? 'Discord login is unavailable. Refresh the page and try again.'
+        : 'Discord 登录不可用，请刷新页面后重试。');
+    }
+    const identity = await window.EFB_AUTH.getRequiredIdentity();
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     const payload = {
       application_id: receipt.applicationId,
+      user_id: identity.userId,
+      discord_id: identity.discordId,
+      discord_username: identity.username,
+      discord_avatar_url: identity.avatarUrl,
       applicant: data.username,
       company: data.company || null,
       amount: data.amount,
@@ -8943,7 +8960,7 @@ textarea:focus-visible {
         method: 'POST',
         headers: {
           apikey: config.key,
-          Authorization: `Bearer ${config.key}`,
+          Authorization: `Bearer ${identity.accessToken}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Prefer: 'return=minimal'
