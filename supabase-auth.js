@@ -273,7 +273,7 @@
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        flowType: 'pkce'
+        flowType: 'implicit'
       }
     });
 
@@ -288,23 +288,77 @@
       signOut
     };
 
-    (async function boot() {
+    function applySession(nextSession) {
+      session = nextSession || null;
+      ready = true;
+      if (session) lastError = '';
+      renderAll();
+      announce();
+    }
+
+    async function syncSession() {
       try {
         const result = await client.auth.getSession();
-        session = result && result.data ? result.data.session : null;
+        applySession(result && result.data ? result.data.session : null);
+      } catch (error) {
         ready = true;
+        lastError = error && error.message ? error.message : copy.unavailable;
         renderAll();
         announce();
-        client.auth.onAuthStateChange((event, nextSession) => {
-          session = nextSession || null;
-          ready = true;
-          if (session) lastError = '';
+      }
+    }
+
+    function callbackState() {
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const error = query.get('error_description') || hash.get('error_description') ||
+        query.get('error') || hash.get('error');
+      const present = Boolean(
+        query.get('code') || hash.get('access_token') || hash.get('refresh_token') || error
+      );
+      return { present, error };
+    }
+
+    (async function boot() {
+      // Register the listener before reading the URL. The SDK may exchange
+      // the OAuth callback and emit SIGNED_IN while getSession() is pending.
+      client.auth.onAuthStateChange((event, nextSession) => {
+        applySession(nextSession);
+      });
+
+      try {
+        await syncSession();
+        const callback = callbackState();
+        if (callback.error) {
+          lastError = callback.error;
           renderAll();
           announce();
-        });
+        }
+
+        if (callback.present) {
+          // OAuth callbacks can be processed a moment after the first
+          // getSession(); poll briefly rather than leaving the form locked.
+          for (let i = 0; i < 14 && !session; i += 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 250));
+            await syncSession();
+          }
+          if (!session && !lastError) {
+            lastError = 'Discord 登录已返回，但会话尚未建立。请刷新页面后重试；若仍失败，请检查 Supabase 的 Site URL 与 Redirect URLs。';
+            renderAll();
+            announce();
+          }
+        }
       } catch (error) {
         showFatal(error && error.message ? error.message : copy.unavailable);
       }
+
+      // Recover when the tab regains focus or the page is restored from cache.
+      window.addEventListener('focus', () => { void syncSession(); });
+      window.addEventListener('pageshow', () => { void syncSession(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void syncSession();
+      });
+      window.setTimeout(() => { void syncSession(); }, 1500);
     })();
   }
 
