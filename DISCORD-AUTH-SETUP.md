@@ -109,3 +109,11 @@ discordAuthRequired: true
 - 旧记录显示“未绑定 Discord”
 - 未登录直接调用 Supabase REST 插入会被 RLS 拒绝
 - 动态密钥管理端仍能正常登录和操作
+
+## 6. 执行安全加固 SQL
+
+在确认 Discord 登录和申请提交正常后，执行：
+
+`supabase-security-hardening.sql`
+
+它会增加管理操作审计、申请频率限制，并把新建管理会话缩短到 4 小时。
