@@ -6,5 +6,9 @@ window.EFB_SUPABASE = Object.freeze({
   url: 'https://qydnwxnpcmroktxcpgjf.supabase.co',
   key: 'sb_publishable_-ht-WuXT7ZnwoyjnZRkk5A_7M3YRNZ6',
   settingsTable: 'deposit_settings',
-  depositsTable: 'deposits'
+  depositsTable: 'deposits',
+
+  // Public applications require a Supabase Auth Discord session.
+  // Run supabase-discord-auth.sql before enabling this in production.
+  discordAuthRequired: true
 });
