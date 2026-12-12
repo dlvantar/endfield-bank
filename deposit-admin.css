@@ -1260,3 +1260,22 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Discord identity snapshot in admin records. */
+.admin-discord {
+  display: block;
+  max-width: 210px;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #5865f2;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-detail-meta .admin-discord {
+  display: inline;
+  max-width: none;
+  margin: 0;
+}
