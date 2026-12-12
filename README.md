@@ -51,3 +51,11 @@
 - 登录入口：<https://dlvantar.github.io/endfield-bank/deposit-admin.html>
 - 存款邮件通知需要执行 [supabase-email-notify.sql](https://dlvantar.github.io/endfield-bank/supabase-email-notify.sql)，并在其中填写 Resend API Key 与收件邮箱；需要启用 pg_net。
 - Resend 的 onboarding@resend.dev 测试发件人只能发送到 Resend 账户注册邮箱；其他收件地址需要先验证域名。
+
+## 联合管理端
+
+- 统一入口：<https://dlvantar.github.io/endfield-bank/deposit-admin.html>
+- 同一 32 位动态密钥登录，包含：存单管理、活期产品参数、借款申请、借款页面管理。
+- 借款页面的「管理端」入口已改为跳转此页；旧 #admin 地址会重定向。
+- 借款页面管理通过内嵌的 loan-admin.html 使用同一管理会话；发布仍需要 GitHub Token。
+- 借款申请支持查看列表、修改处理状态和删除。
