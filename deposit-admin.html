@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="./deposit.css?v=3">
-  <link rel="stylesheet" href="./deposit-admin.css?v=4">
+  <link rel="stylesheet" href="./deposit-admin.css?v=5">
   <script src="./supabase-config.js"></script>
 </head>
 <body>
@@ -158,7 +158,7 @@
               <div class="form-alert admin-list-error" id="deposits-error" role="alert" hidden><span aria-hidden="true">!</span><p></p></div>
               <div class="admin-table-wrap">
                 <table class="admin-table">
-                  <thead><tr><th>存单编号</th><th>存款人 / 账户</th><th>存入金额</th><th>每周利息</th><th>状态</th><th>提交时间</th><th><span class="sr-only">操作</span></th></tr></thead>
+                  <thead><tr><th>存单编号</th><th>存款人 / 账户</th><th>存入金额</th><th>每周利息</th><th>已计息 / 累计</th><th>状态</th><th>提交时间</th><th><span class="sr-only">操作</span></th></tr></thead>
                   <tbody id="deposits-body"></tbody>
                 </table>
                 <div class="admin-empty" id="deposits-empty" hidden><span aria-hidden="true">///</span><p>暂无符合条件的存单。</p></div>
@@ -241,6 +241,13 @@
           <div class="field"><label for="detail-rate"><span>周利率</span><em class="label-en">WEEKLY RATE</em></label><input id="detail-rate" type="text" readonly></div>
         </div>
         <div class="field"><label for="detail-weekly"><span>每周利息</span><em class="label-en">WEEKLY INTEREST / DC</em></label><input id="detail-weekly" type="text" readonly></div>
+        <div class="admin-accrual" aria-label="存单计息信息">
+          <div><span>起息日 / VALUE DATE</span><b id="detail-value-date">—</b></div>
+          <div><span>已计息 / WEEKS</span><b id="detail-weeks">—</b></div>
+          <div><span>累计利息 / ACCRUED</span><b id="detail-accrued">—</b></div>
+          <div><span>下次计息 / NEXT</span><b id="detail-next-interest">—</b></div>
+        </div>
+        <p class="admin-accrual-note">仅「已开立」存单计息，按单利每满 7 天累计一次；此金额为系统计算值，不会自动改动存单本金。</p>
         <div class="field"><label for="detail-status"><span>处理状态</span><em class="label-en">STATUS</em></label><select id="detail-status" class="admin-select"><option value="submitted">待核验</option><option value="verified">已核验</option><option value="issued">已开立</option><option value="cancelled">已取消</option></select><div class="admin-status-shortcuts"><button type="button" data-mark-status="verified">标记已核验</button><button type="button" data-mark-status="issued">标记已开立</button></div></div>
         <div class="field"><label for="detail-notes"><span>备注</span><em class="label-en">INSTRUCTIONS</em></label><textarea id="detail-notes" rows="3" maxlength="500"></textarea></div>
         <div class="form-alert" id="detail-error" role="alert" hidden><span aria-hidden="true">!</span><p></p></div>
@@ -250,6 +257,6 @@
     </div>
   </dialog>
 
-  <script src="./deposit-admin.js?v=4"></script>
+  <script src="./deposit-admin.js?v=5"></script>
 </body>
 </html>
