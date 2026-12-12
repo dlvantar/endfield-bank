@@ -27,6 +27,14 @@
     cancelled: '已取消'
   };
 
+  const LOAN_STATUS_LABELS = {
+    submitted: '待审核',
+    reviewing: '审核中',
+    approved: '已批准',
+    declined: '已拒绝',
+    funded: '已放款'
+  };
+
   const els = {
     loginView: $('#admin-login-view'),
     consoleView: $('#admin-console-view'),
@@ -65,6 +73,17 @@
     settingsNoticeZh: $('#settings-notice-zh'),
     settingsNoticeEn: $('#settings-notice-en'),
     settingsStatus: $('#settings-status'),
+    loansView: $('#admin-view-loans'),
+    siteView: $('#admin-view-site'),
+    loansBody: $('#loans-body'),
+    loansEmpty: $('#loans-empty'),
+    loansLoading: $('#loans-loading'),
+    loansError: $('#loans-error'),
+    loanSearch: $('#loan-search'),
+    loanStatusFilter: $('#loan-status-filter'),
+    loansRefresh: $('#loans-refresh'),
+    loanSiteFrame: $('#loan-site-frame'),
+    loanSiteOpen: $('#loan-site-open'),
     detailDialog: $('#deposit-detail-dialog'),
     detailForm: $('#detail-form'),
     detailId: $('#detail-id'),
@@ -85,6 +104,7 @@
 
   let deposits = [];
   let settings = null;
+  let loanApplications = [];
   let activeView = 'deposits';
   let activeDetail = null;
   let loading = false;
@@ -320,6 +340,12 @@
     setNavActive('deposits');
     setHidden(els.depositsView, false);
     setHidden(els.settingsView, true);
+    setHidden(els.loansView, true);
+    setHidden(els.siteView, true);
+    if (els.loanSiteFrame) {
+      els.loanSiteFrame.removeAttribute('src');
+      els.loanSiteFrame.dataset.loaded = '';
+    }
     updateKeyCountdown();
   }
 
@@ -346,11 +372,26 @@
 
   function switchView(view, scroll = true) {
     if (!keySessionActive()) return;
-    activeView = view === 'settings' ? 'settings' : 'deposits';
+    const allowed = ['deposits', 'settings', 'loans', 'site'];
+    activeView = allowed.indexOf(view) >= 0 ? view : 'deposits';
     setNavActive(activeView);
     setHidden(els.depositsView, activeView !== 'deposits');
     setHidden(els.settingsView, activeView !== 'settings');
+    setHidden(els.loansView, activeView !== 'loans');
+    setHidden(els.siteView, activeView !== 'site');
+    if (activeView === 'site') loadLoanSiteFrame();
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function loadLoanSiteFrame() {
+    if (!els.loanSiteFrame) return;
+    const token = getSessionToken();
+    if (!token) return;
+    if (els.loanSiteFrame.dataset.loaded === '1') return;
+    const url = `./loan-admin.html?embed=1&session=${encodeURIComponent(token)}`;
+    els.loanSiteFrame.src = url;
+    els.loanSiteFrame.dataset.loaded = '1';
+    if (els.loanSiteOpen) els.loanSiteOpen.href = url;
   }
 
   function renderStats() {
@@ -397,6 +438,89 @@
     if (els.depositsEmpty) els.depositsEmpty.hidden = rows.length > 0 || loading;
   }
 
+  function setLoanError(message) {
+    if (!els.loansError) return;
+    els.loansError.hidden = !message;
+    const text = els.loansError.querySelector('p');
+    if (text) text.textContent = message || '';
+  }
+
+  function filteredLoans() {
+    const search = (els.loanSearch?.value || '').trim().toLowerCase();
+    const status = els.loanStatusFilter?.value || 'all';
+    return loanApplications.filter((record) => {
+      if (status !== 'all' && record.status !== status) return false;
+      if (!search) return true;
+      return [
+        record.application_id,
+        record.applicant,
+        record.company
+      ].some((value) => String(value || '').toLowerCase().includes(search));
+    });
+  }
+
+  function loanStatusOptions(selected) {
+    return Object.keys(LOAN_STATUS_LABELS).map((status) => (
+      `<option value="${status}"${status === selected ? ' selected' : ''}>${LOAN_STATUS_LABELS[status]}</option>`
+    )).join('');
+  }
+
+  function renderLoanTable() {
+    if (!els.loansBody) return;
+    const rows = filteredLoans();
+    els.loansBody.innerHTML = rows.map((record) => {
+      const rate = (Number(record.weekly_rate || 0) * 100).toFixed(2);
+      return `
+        <tr>
+          <td><span class="admin-cert">${escapeHTML(record.application_id || '—')}</span></td>
+          <td><span class="admin-depositor">${escapeHTML(record.applicant || '—')}</span><span class="admin-account">${escapeHTML(record.company || '无公司')}</span></td>
+          <td><span class="admin-money">${formatNumber(record.amount)} DC</span></td>
+          <td><span class="admin-money">${escapeHTML(String(record.term_weeks || '—'))} 周 · ${rate}%</span></td>
+          <td><span class="admin-money">${formatNumber(record.total_repayment)} DC</span></td>
+          <td><select class="admin-loan-status" data-loan-id="${escapeHTML(record.id)}" aria-label="更新借款申请状态">${loanStatusOptions(record.status)}</select></td>
+          <td><span class="admin-money">${formatDateTime(record.created_at)}</span></td>
+          <td><button type="button" class="admin-row-delete" data-loan-delete="${escapeHTML(record.id)}" title="删除借款申请" aria-label="删除借款申请"><svg><use href="#i-trash"></use></svg></button></td>
+        </tr>
+      `;
+    }).join('');
+    if (els.loansEmpty) els.loansEmpty.hidden = rows.length > 0 || Boolean(els.loansLoading && !els.loansLoading.hidden);
+  }
+
+  async function updateLoanStatus(id, status) {
+    setLoanError('');
+    try {
+      const rows = await rest(`loan_applications?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status })
+      });
+      const updated = Array.isArray(rows) ? rows[0] : null;
+      if (updated) {
+        loanApplications = loanApplications.map((item) => String(item.id) === String(updated.id) ? updated : item);
+      } else {
+        loanApplications = loanApplications.map((item) => String(item.id) === String(id) ? { ...item, status } : item);
+      }
+      renderLoanTable();
+    } catch (error) {
+      setLoanError(error.message || '借款状态更新失败。');
+      renderLoanTable();
+    }
+  }
+
+  async function deleteLoan(id) {
+    const record = loanApplications.find((item) => String(item.id) === String(id));
+    if (!record) return;
+    if (!window.confirm(`确认删除借款申请 ${record.application_id}？此操作不可撤销。`)) return;
+    setLoanError('');
+    try {
+      await rest(`loan_applications?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      loanApplications = loanApplications.filter((item) => String(item.id) !== String(id));
+      renderLoanTable();
+    } catch (error) {
+      setLoanError(error.message || '借款申请删除失败。');
+    }
+  }
+
   async function loadData() {
     if (!keySessionActive()) return;
     const valid = await checkAdminSession();
@@ -419,6 +543,18 @@
       renderStats();
       renderTable();
       fillSettingsForm();
+      if (els.loansLoading) els.loansLoading.hidden = false;
+      try {
+        const loanRows = await rest('loan_applications?select=*&order=created_at.desc');
+        loanApplications = Array.isArray(loanRows) ? loanRows : [];
+        setLoanError('');
+      } catch (loanError) {
+        loanApplications = [];
+        setLoanError(loanError.message || '借款申请加载失败。');
+      } finally {
+        if (els.loansLoading) els.loansLoading.hidden = true;
+      }
+      renderLoanTable();
       if (els.lastRefresh) els.lastRefresh.textContent = `同步于 ${todayLabel()}`;
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
@@ -662,6 +798,7 @@
         setSessionToken('');
         deposits = [];
         settings = null;
+        loanApplications = [];
         showKeyLogin('');
       });
     }
@@ -677,6 +814,21 @@
     if (els.search) els.search.addEventListener('input', renderTable);
     if (els.statusFilter) els.statusFilter.addEventListener('change', renderTable);
     if (els.refresh) els.refresh.addEventListener('click', loadData);
+    if (els.loanSearch) els.loanSearch.addEventListener('input', renderLoanTable);
+    if (els.loanStatusFilter) els.loanStatusFilter.addEventListener('change', renderLoanTable);
+    if (els.loansRefresh) els.loansRefresh.addEventListener('click', loadData);
+    if (els.loansBody) {
+      els.loansBody.addEventListener('change', (event) => {
+        const select = event.target.closest('.admin-loan-status');
+        if (!select) return;
+        updateLoanStatus(select.dataset.loanId, select.value);
+      });
+      els.loansBody.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-loan-delete]');
+        if (!button) return;
+        deleteLoan(button.dataset.loanDelete);
+      });
+    }
 
     if (els.depositsBody) {
       els.depositsBody.addEventListener('click', (event) => {
