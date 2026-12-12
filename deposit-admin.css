@@ -1208,3 +1208,55 @@
     min-height: 620px;
   }
 }
+
+/* Automatic 7-day deposit accrual --------------------------------------- */
+
+.admin-accrual {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.admin-accrual > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px;
+  background: rgba(255, 255, 255, .48);
+}
+
+.admin-accrual span {
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  letter-spacing: .04em;
+}
+
+.admin-accrual b {
+  color: var(--ink);
+  font-family: var(--font-tech);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+
+.admin-accrual-note {
+  margin: 7px 0 0;
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 6.8px;
+  line-height: 1.6;
+}
+
+.admin-accrual-pending {
+  color: var(--muted-2);
+}
+
+@media (max-width: 680px) {
+  .admin-accrual {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
