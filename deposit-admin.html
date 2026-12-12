@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111412">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="终末地联合结算银行 · 活期存单管理端。">
-  <title>存款管理端 · 终末地联合结算银行</title>
+  <meta name="description" content="终末地联合结算银行 · 存单、借款申请与借款页面联合管理端。">
+  <title>联合管理端 · 终末地联合结算银行</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="./deposit.css?v=3">
@@ -45,7 +45,7 @@
             <path d="M35 34l4 4v-4h-4Z" fill="#121514"/>
           </svg>
         </span>
-        <span class="brand-copy"><b>ENDFIELD</b><span>存款管理端</span><em>DEPOSIT CONSOLE</em></span>
+        <span class="brand-copy"><b>ENDFIELD</b><span>联合管理端</span><em>ADMIN CONSOLE</em></span>
       </a>
 
       <nav class="rail-nav" aria-label="管理端导航">
@@ -61,8 +61,20 @@
           <span class="nav-label"><b>产品参数</b><em>SETTINGS</em></span>
           <span class="nav-arrow" aria-hidden="true">↗</span>
         </button>
-        <a class="nav-link" href="./deposit.html">
+        <button type="button" class="nav-link" data-admin-view="loans">
           <span class="nav-index" aria-hidden="true">03</span>
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#i-grid"></use></svg></span>
+          <span class="nav-label"><b>借款申请</b><em>LOAN APPLICATIONS</em></span>
+          <span class="nav-arrow" aria-hidden="true">↗</span>
+        </button>
+        <button type="button" class="nav-link" data-admin-view="site">
+          <span class="nav-index" aria-hidden="true">04</span>
+          <span class="nav-icon" aria-hidden="true"><svg><use href="#i-arrow-up-right"></use></svg></span>
+          <span class="nav-label"><b>借款页面</b><em>LOAN PAGE ADMIN</em></span>
+          <span class="nav-arrow" aria-hidden="true">↗</span>
+        </button>
+        <a class="nav-link" href="./deposit.html">
+          <span class="nav-index" aria-hidden="true">05</span>
           <span class="nav-icon" aria-hidden="true"><svg><use href="#i-arrow-up-right"></use></svg></span>
           <span class="nav-label"><b>返回存款页</b><em>PUBLIC PAGE</em></span>
           <span class="nav-arrow" aria-hidden="true">↗</span>
@@ -79,7 +91,7 @@
 
     <div class="main-shell">
       <header class="topbar">
-        <div class="admin-top-identity"><span class="signal-dot" aria-hidden="true"></span><span>RESTRICTED / 存款管理端</span></div>
+        <div class="admin-top-identity"><span class="signal-dot" aria-hidden="true"></span><span>RESTRICTED / 联合管理端</span></div>
         <div class="topbar-right">
           <span class="admin-user" id="admin-user-email" hidden></span>
           <button type="button" class="admin-logout" id="admin-logout" hidden><svg aria-hidden="true"><use href="#i-logout"></use></svg><span>退出</span></button>
@@ -94,7 +106,7 @@
         <section class="deposit-admin-login" id="admin-login-view">
           <div class="admin-login-intro">
             <p class="eyebrow"><span class="eyebrow-slash" aria-hidden="true"></span> DEPOSIT OPERATIONS / RESTRICTED</p>
-            <h1>存款<span>管理端</span></h1>
+            <h1>联合<span>管理端</span></h1>
             <p class="admin-login-lede">活期存单审核、存单记录与产品参数控制台。使用独立的 32 位动态密钥进入；密钥每 120 秒轮换。</p>
             <div class="admin-login-rules">
               <div><span>01</span><b>32 位动态密钥</b><em>120S ROTATION</em></div>
@@ -121,7 +133,7 @@
 
         <section id="admin-console-view" hidden>
           <div class="admin-console-head">
-            <div><p class="eyebrow"><span class="eyebrow-slash" aria-hidden="true"></span> DEPOSIT OPERATIONS / CONTROL</p><h1>存单审核台</h1><p>查看、核验和开立活期存单；产品参数会同步到公开存单页。</p></div>
+            <div><p class="eyebrow"><span class="eyebrow-slash" aria-hidden="true"></span> DEPOSIT OPERATIONS / CONTROL</p><h1>联合管理台</h1><p>统一管理存单、活期产品参数、借款申请与借款页面数据。</p></div>
             <div class="admin-console-meta"><span>DATA SOURCE</span><b>SUPABASE / LIVE</b><span id="admin-last-refresh">尚未同步</span></div>
           </div>
 
@@ -174,6 +186,39 @@
                 <div class="admin-settings-actions"><p class="admin-settings-hint"><span aria-hidden="true">///</span> 保存后，公开存单页会在下一次打开时读取新参数。</p><button type="submit" class="submit-button admin-settings-submit"><span class="submit-copy"><b>保存产品参数</b><em>SAVE SETTINGS</em></span><span class="submit-icon" aria-hidden="true"><svg><use href="#i-arrow-right"></use></svg></span></button></div>
                 <p class="submit-status" id="settings-status" role="status" aria-live="polite" hidden></p>
               </form>
+            </section>
+          </div>
+
+          <div id="admin-view-loans" hidden>
+            <section class="admin-panel" aria-labelledby="loan-list-title">
+              <div class="admin-panel-head">
+                <div><p class="eyebrow">LOAN APPLICATIONS / REGISTER</p><h2 id="loan-list-title">借款申请</h2></div>
+                <div class="admin-toolbar">
+                  <label class="admin-search"><svg aria-hidden="true"><use href="#i-search"></use></svg><input id="loan-search" type="search" placeholder="搜索申请编号 / 申请人 / 公司" aria-label="搜索借款申请"></label>
+                  <select id="loan-status-filter" class="admin-select" aria-label="按借款状态筛选"><option value="all">全部状态</option><option value="submitted">待审核</option><option value="reviewing">审核中</option><option value="approved">已批准</option><option value="declined">已拒绝</option><option value="funded">已放款</option></select>
+                  <button type="button" class="admin-refresh" id="loans-refresh" aria-label="刷新借款申请" title="刷新借款申请"><svg aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+                </div>
+              </div>
+              <div class="form-alert admin-list-error" id="loans-error" role="alert" hidden><span aria-hidden="true">!</span><p></p></div>
+              <div class="admin-table-wrap">
+                <table class="admin-table admin-loan-table">
+                  <thead><tr><th>申请编号</th><th>申请人 / 公司</th><th>申请金额</th><th>期限 / 利率</th><th>总还款</th><th>状态</th><th>提交时间</th><th><span class="sr-only">操作</span></th></tr></thead>
+                  <tbody id="loans-body"></tbody>
+                </table>
+                <div class="admin-empty" id="loans-empty" hidden><span aria-hidden="true">///</span><p>暂无符合条件的借款申请。</p></div>
+                <div class="admin-loading" id="loans-loading">正在读取借款申请…</div>
+              </div>
+            </section>
+          </div>
+
+          <div id="admin-view-site" hidden>
+            <section class="admin-panel admin-site-panel" aria-labelledby="loan-site-title">
+              <div class="admin-panel-head">
+                <div><p class="eyebrow">LOAN PAGE / SITE DATA</p><h2 id="loan-site-title">借款页面管理</h2></div>
+                <div class="admin-toolbar"><a class="admin-site-open" id="loan-site-open" href="./loan-admin.html" target="_blank" rel="noopener">新窗口打开 ↗</a></div>
+              </div>
+              <p class="admin-site-note">原借款管理端已迁移到这里。可编辑资金、贷款合同、借款规则，并发布到 <code>data.json</code>；发布仍需要 GitHub Token。</p>
+              <div class="admin-site-frame-wrap"><iframe id="loan-site-frame" title="借款页面管理" src="about:blank" loading="lazy"></iframe></div>
             </section>
           </div>
         </section>
