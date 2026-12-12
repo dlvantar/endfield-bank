@@ -442,16 +442,33 @@
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function loadLoanSiteFrame() {
-    if (!els.loanSiteFrame) return;
+  function sendLoanSiteSession() {
+    if (!els.loanSiteFrame || !els.loanSiteFrame.contentWindow) return;
     const token = getSessionToken();
     if (!token) return;
-    if (els.loanSiteFrame.dataset.loaded === '1') return;
-    const url = `./loan-admin.html?embed=1&v=8&session=${encodeURIComponent(token)}`;
-    els.loanSiteFrame.src = url;
-    els.loanSiteFrame.dataset.loaded = '1';
-    if (els.loanSiteOpen) els.loanSiteOpen.href = url;
+    els.loanSiteFrame.contentWindow.postMessage({
+      type: 'efb-admin-session',
+      token
+    }, window.location.origin);
   }
+
+  function loadLoanSiteFrame() {
+    if (!els.loanSiteFrame) return;
+    if (els.loanSiteFrame.dataset.loaded !== '1') {
+      els.loanSiteFrame.dataset.loaded = '1';
+      els.loanSiteFrame.src = './loan-admin.html?embed=1&v=9';
+      els.loanSiteFrame.addEventListener('load', sendLoanSiteSession, { once: true });
+    } else {
+      sendLoanSiteSession();
+    }
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (!event.data || event.data.type !== 'efb-loan-admin-ready') return;
+    if (!els.loanSiteFrame || event.source !== els.loanSiteFrame.contentWindow) return;
+    sendLoanSiteSession();
+  });
 
   function renderStats() {
     const total = deposits.length;
