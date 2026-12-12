@@ -446,7 +446,7 @@
     const token = getSessionToken();
     if (!token) return;
     if (els.loanSiteFrame.dataset.loaded === '1') return;
-    const url = `./loan-admin.html?embed=1&session=${encodeURIComponent(token)}`;
+    const url = `./loan-admin.html?embed=1&v=8&session=${encodeURIComponent(token)}`;
     els.loanSiteFrame.src = url;
     els.loanSiteFrame.dataset.loaded = '1';
     if (els.loanSiteOpen) els.loanSiteOpen.href = url;
