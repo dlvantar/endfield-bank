@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw=' 'sha256-REtZ+Ex+31oSA4HBwf1dMxL7SPVxkWD5TfcRHT+vfaA=' 'sha256-DPQsR9+2LcDWVVpfrElp5lnf28H10G7vfncJLh5C+xw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://qydnwxnpcmroktxcpgjf.supabase.co https://api.github.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111412">
@@ -11472,12 +11474,62 @@ textarea:focus-visible {
     document.body.appendChild(layer);
   }
 
+  let embeddedAdminToken = '';
+  const embeddedTokenWaiters = [];
+
+  function resolveEmbeddedAdminToken(token) {
+    embeddedAdminToken = String(token || '');
+    while (embeddedTokenWaiters.length) {
+      const waiter = embeddedTokenWaiters.shift();
+      window.clearTimeout(waiter.timer);
+      waiter.resolve(embeddedAdminToken);
+    }
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.source !== window.parent) return;
+    if (!event.data || event.data.type !== 'efb-admin-session') return;
+    if (typeof event.data.token === 'string' && event.data.token) {
+      resolveEmbeddedAdminToken(event.data.token);
+    }
+  });
+
+  function requestEmbeddedAdminToken() {
+    if (embeddedAdminToken) return Promise.resolve(embeddedAdminToken);
+    if (window.parent === window) {
+      return Promise.reject(new Error('missing-parent'));
+    }
+    return new Promise((resolve, reject) => {
+      const waiter = {
+        resolve,
+        timer: window.setTimeout(() => {
+          const index = embeddedTokenWaiters.indexOf(waiter);
+          if (index >= 0) embeddedTokenWaiters.splice(index, 1);
+          reject(new Error('session-timeout'));
+        }, 6000)
+      };
+      embeddedTokenWaiters.push(waiter);
+      try {
+        window.parent.postMessage({ type: 'efb-loan-admin-ready' }, window.location.origin);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
   async function restoreEmbeddedAdminSession() {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('session') || '';
+
     const config = window.EFB_SUPABASE;
-    if (!token || !config || !config.url || !config.key) {
+    if (!config || !config.url || !config.key) {
       showEmbeddedAdminError('缺少有效的管理会话，请返回统一管理端重新登录。');
+      return;
+    }
+    let token = '';
+    try {
+      token = await requestEmbeddedAdminToken();
+    } catch (error) {
+      showEmbeddedAdminError('无法从统一管理端获取管理会话，请返回统一管理端重新登录。');
       return;
     }
     try {
