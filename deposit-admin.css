@@ -1087,3 +1087,124 @@
   font-style: normal;
   letter-spacing: .04em;
 }
+
+/* Loan applications and embedded loan page admin ------------------------- */
+
+.admin-loan-table {
+  min-width: 980px;
+}
+
+.admin-status--reviewing {
+  background: #dce5e9;
+  color: #355968;
+}
+
+.admin-status--approved {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.admin-status--declined {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.admin-status--funded {
+  background: var(--ink);
+  color: var(--accent);
+}
+
+.admin-loan-status {
+  height: 27px;
+  min-width: 86px;
+  padding: 0 22px 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(255, 255, 255, .55);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 7px;
+}
+
+.admin-loan-status:focus {
+  border-color: var(--ink);
+  outline: 0;
+}
+
+.admin-row-delete {
+  display: inline-grid;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 1px solid rgba(163, 63, 47, .35);
+  background: transparent;
+  color: var(--danger);
+  cursor: pointer;
+  place-items: center;
+}
+
+.admin-row-delete:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.admin-row-delete svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.admin-site-note {
+  margin: 0;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  line-height: 1.7;
+}
+
+.admin-site-note code {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.admin-site-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 29px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  text-decoration: none;
+}
+
+.admin-site-open:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.admin-site-frame-wrap {
+  background: var(--paper);
+}
+
+#loan-site-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 315px);
+  min-height: 680px;
+  border: 0;
+  background: var(--paper);
+}
+
+@media (max-width: 850px) {
+  #loan-site-frame {
+    height: calc(100vh - 280px);
+    min-height: 620px;
+  }
+}
