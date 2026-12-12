@@ -435,10 +435,18 @@
       throw new Error(COPY.dbUnavailable);
     }
 
+    if (!window.EFB_AUTH || typeof window.EFB_AUTH.getRequiredIdentity !== 'function') {
+      throw new Error(EN ? 'Discord login is unavailable. Refresh the page and try again.' : 'Discord 登录不可用，请刷新页面后重试。');
+    }
+    const identity = await window.EFB_AUTH.getRequiredIdentity();
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), SUPABASE_TIMEOUT);
     const payload = {
       certificate_id: receipt.certificateId,
+      user_id: identity.userId,
+      discord_id: identity.discordId,
+      discord_username: identity.username,
+      discord_avatar_url: identity.avatarUrl,
       depositor: data.depositor,
       settlement_account: data.account,
       principal: data.amount,
@@ -454,7 +462,7 @@
         method: 'POST',
         headers: {
           apikey: SUPABASE.key,
-          Authorization: `Bearer ${SUPABASE.key}`,
+          Authorization: `Bearer ${identity.accessToken}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Prefer: 'return=minimal'
