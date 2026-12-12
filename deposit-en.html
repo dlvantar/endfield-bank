@@ -10,6 +10,7 @@
   <link rel="alternate" hreflang="zh-CN" href="./deposit.html">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="./deposit.css?v=3">
+  <link rel="stylesheet" href="./discord-auth.css?v=1">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -138,11 +139,13 @@
           <div class="application-panel">
             <div class="application-form-wrap">
               <div class="form-head"><div><span class="form-code">FORM 04-D / DEPOSIT INSTRUCTION</span><h3>Demand Deposit Application</h3></div><span class="form-secure"><svg aria-hidden="true"><use href="#i-lock"></use></svg>Encrypted transmission</span></div>
-              <form id="deposit-form" novalidate>
+              <form id="deposit-form" novalidate data-discord-gated>
                 <input type="checkbox" name="botcheck" id="deposit-botcheck" class="form-botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <div class="form-alert" id="deposit-alert" role="alert" hidden><span aria-hidden="true">!</span><p>Please review the highlighted fields and submit again.</p></div>
 
-                <div class="form-row">
+                                <div data-discord-auth></div>
+
+<div class="form-row">
                   <div class="field"><label for="depositor"><span>Depositor <i class="required" aria-hidden="true">*</i></span><em class="label-en">DEPOSITOR</em></label><input id="depositor" name="depositor" type="text" autocomplete="name" maxlength="48" required aria-required="true" placeholder="Individual name or consortium" aria-describedby="depositor-error"><p class="field-error" id="depositor-error"></p></div>
                   <div class="field"><label for="deposit-account"><span>Settlement account <i class="required" aria-hidden="true">*</i></span><em class="label-en">SETTLEMENT ACCOUNT</em></label><input id="deposit-account" name="account" type="text" autocomplete="off" maxlength="48" required aria-required="true" placeholder="Account ID or company code" aria-describedby="account-error"><p class="field-error" id="account-error"></p></div>
                 </div>
@@ -193,7 +196,9 @@
     </div>
   </dialog>
 
-  <script src="./supabase-config.js?v=1"></script>
-  <script src="./deposit.js?v=6"></script>
+  <script src="./supabase-config.js?v=2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-auth.js?v=1"></script>
+  <script src="./deposit.js?v=7"></script>
 </body>
 </html>
