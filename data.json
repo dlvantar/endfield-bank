@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-11T15:10:20.615Z",
+  "savedAt": "2026-12-12T15:10:38.253Z",
   "data": {
     "operator": {
       "name": "1",
@@ -14,14 +14,14 @@
       "announcement": "第 04 清算周期运行平稳"
     },
     "overview": {
-      "total": 10000000,
+      "total": 15000000,
       "deltaPercent": 0,
       "portfolioId": "EFB-04-7701",
       "creditLine": 500000,
       "stats": [
         {
           "label": "可调度余额",
-          "value": 6000000
+          "value": 11000000
         },
         {
           "label": "提丰DPS",
