@@ -94,6 +94,10 @@
     detailPrincipal: $('#detail-principal'),
     detailRate: $('#detail-rate'),
     detailWeekly: $('#detail-weekly'),
+    detailValueDate: $('#detail-value-date'),
+    detailWeeks: $('#detail-weeks'),
+    detailAccrued: $('#detail-accrued'),
+    detailNextInterest: $('#detail-next-interest'),
     detailStatus: $('#detail-status'),
     detailNotes: $('#detail-notes'),
     detailError: $('#detail-error'),
@@ -135,6 +139,60 @@
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '—';
     return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function formatDateOnly(date) {
+    if (!date || Number.isNaN(date.getTime())) return '—';
+    return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+  }
+
+  function depositAccrual(record, now = new Date()) {
+    const valueDateText = String(record?.value_date || '').slice(0, 10);
+    const valueDate = valueDateText ? new Date(`${valueDateText}T00:00:00`) : null;
+    const validDate = valueDate && !Number.isNaN(valueDate.getTime());
+    const active = Boolean(validDate && record?.status === 'issued');
+    let weeks = 0;
+    let accrued = 0;
+    let nextInterest = null;
+
+    if (validDate) {
+      const elapsed = Math.max(0, now.getTime() - valueDate.getTime());
+      weeks = Math.floor(elapsed / (7 * 24 * 60 * 60 * 1000));
+      accrued = active ? weeks * Number(record.weekly_interest || 0) : 0;
+      nextInterest = active
+        ? new Date(valueDate.getTime() + (weeks + 1) * 7 * 24 * 60 * 60 * 1000)
+        : null;
+    }
+
+    return { valueDate: validDate ? valueDate : null, active, weeks, accrued, nextInterest };
+  }
+
+  function accrualCell(record) {
+    const accrual = depositAccrual(record);
+    if (!accrual.valueDate) return '<span class="admin-accrual-pending">—</span>';
+    if (!accrual.active) {
+      return `<span class="admin-accrual-pending">${record.status === 'cancelled' ? '已取消' : '待开立'}</span>`;
+    }
+    return `<span class="admin-money">${accrual.weeks} 周</span><span class="admin-account">${formatNumber(accrual.accrued)} DC</span>`;
+  }
+
+  function updateDetailAccrual(record) {
+    if (!record) return;
+    const accrual = depositAccrual(record);
+    if (els.detailValueDate) els.detailValueDate.textContent = accrual.valueDate ? formatDateOnly(accrual.valueDate) : '—';
+    if (els.detailWeeks) {
+      if (!accrual.valueDate) els.detailWeeks.textContent = '—';
+      else if (!accrual.active) els.detailWeeks.textContent = record.status === 'cancelled' ? '已取消' : '待开立';
+      else els.detailWeeks.textContent = `${accrual.weeks} 周`;
+    }
+    if (els.detailAccrued) {
+      els.detailAccrued.textContent = accrual.active ? `${formatNumber(accrual.accrued)} DC` : '—';
+    }
+    if (els.detailNextInterest) {
+      els.detailNextInterest.textContent = accrual.active && accrual.nextInterest
+        ? formatDateOnly(accrual.nextInterest)
+        : '—';
+    }
   }
 
   function todayLabel() {
@@ -430,6 +488,7 @@
         <td><span class="admin-depositor">${escapeHTML(record.depositor || '—')}</span><span class="admin-account">${escapeHTML(record.settlement_account || '—')}</span></td>
         <td><span class="admin-money">${formatNumber(record.principal)} DC</span></td>
         <td><span class="admin-money">${formatNumber(record.weekly_interest)} DC</span></td>
+        <td>${accrualCell(record)}</td>
         <td>${statusBadge(record.status)}</td>
         <td><span class="admin-money">${formatDateTime(record.created_at)}</span></td>
         <td><button type="button" class="admin-row-action" data-record-id="${escapeHTML(record.id)}">详情 <span aria-hidden="true">↗</span></button></td>
@@ -600,6 +659,7 @@
     if (els.detailPrincipal) els.detailPrincipal.value = Number(record.principal || 0);
     if (els.detailRate) els.detailRate.value = `${Number(record.weekly_rate || 0).toFixed(2)}% / 周`;
     if (els.detailWeekly) els.detailWeekly.value = Number(record.weekly_interest || 0).toFixed(2);
+    updateDetailAccrual(record);
     if (els.detailStatus) els.detailStatus.value = record.status || 'submitted';
     if (els.detailNotes) els.detailNotes.value = record.instructions || '';
     setDetailError('');
@@ -666,6 +726,7 @@
       }
       renderStats();
       renderTable();
+      updateDetailAccrual(activeDetail);
       setDetailStatus('变更已保存。', 'success');
       if (!options.silent) setDetailStatusMessageTimer();
       return true;
@@ -870,6 +931,11 @@
     updateKeyCountdown();
     keyCountdownTimer = window.setInterval(updateKeyCountdown, 1000);
     wireEvents();
+    window.setInterval(() => {
+      if (!keySessionActive()) return;
+      if (activeView === 'deposits') renderTable();
+      if (activeDetail) updateDetailAccrual(activeDetail);
+    }, 60000);
 
     if (!SUPABASE_URL || !SUPABASE_KEY) {
       showKeyLogin('Supabase 配置缺失，管理端尚未连接数据库。');
