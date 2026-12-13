@@ -7,8 +7,10 @@ window.EFB_SUPABASE = Object.freeze({
   key: 'sb_publishable_-ht-WuXT7ZnwoyjnZRkk5A_7M3YRNZ6',
   settingsTable: 'deposit_settings',
   depositsTable: 'deposits',
+  functionsUrl: 'https://qydnwxnpcmroktxcpgjf.supabase.co/functions/v1',
 
-  // Public applications require a Supabase Auth Discord session.
+  // Public applications require a Discord or Fluxer identity via Supabase Auth.
   // Run supabase-discord-auth.sql before enabling this in production.
-  discordAuthRequired: true
+  discordAuthRequired: true,
+  fluxerAuthEnabled: true
 });
