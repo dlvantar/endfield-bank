@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-13T15:06:25.108Z",
+  "savedAt": "2026-12-13T15:09:56.165Z",
   "data": {
     "operator": {
       "name": "1",
@@ -71,6 +71,24 @@
         "nextPayment": 0,
         "signed": "2026.12.08",
         "purpose": "新人贷款"
+      },
+      {
+        "id": "VJ6KXNM",
+        "borrower": "floor",
+        "borrowerId": "002",
+        "company": "Greenwich TeaHouse",
+        "companyCode": "TH",
+        "amount": 2000000,
+        "term": 4,
+        "rate": 3,
+        "repaid": 0,
+        "progress": 0,
+        "status": "normal",
+        "period": "12/13",
+        "nextDue": "12/20",
+        "nextPayment": 560000,
+        "signed": "2026.12.13",
+        "purpose": "印钞机（不知道在印什么）"
       }
     ],
     "application": {
