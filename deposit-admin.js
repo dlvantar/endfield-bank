@@ -503,7 +503,7 @@
     els.depositsBody.innerHTML = rows.map((record) => `
       <tr>
         <td><span class="admin-cert">${escapeHTML(record.certificate_id || '—')}</span></td>
-        <td><span class="admin-depositor">${escapeHTML(record.depositor || '—')}</span><span class="admin-account">${escapeHTML(record.settlement_account || '—')}</span><span class="admin-discord">${escapeHTML(discordLabel(record))}</span></td>
+        <td><span class="admin-depositor">${escapeHTML(record.depositor || '—')}</span><span class="admin-account">${escapeHTML(record.settlement_account || '—')}</span><span class="admin-discord">${escapeHTML(identityLabel(record))}</span></td>
         <td><span class="admin-money">${formatNumber(record.principal)} DC</span></td>
         <td><span class="admin-money">${formatNumber(record.weekly_interest)} DC</span></td>
         <td>${accrualCell(record)}</td>
@@ -515,11 +515,20 @@
     if (els.depositsEmpty) els.depositsEmpty.hidden = rows.length > 0 || loading;
   }
 
-  function discordLabel(record) {
-    const username = String(record?.discord_username || '').trim();
-    const id = String(record?.discord_id || '').trim();
-    if (!username && !id) return '未绑定 Discord';
-    return `@${username || 'discord'}${id ? ` · ${id}` : ''}`;
+  function identityLabel(record) {
+    const parts = [];
+    const discordName = String(record?.discord_username || '').trim();
+    const discordId = String(record?.discord_id || '').trim();
+    const fluxerName = String(record?.fluxer_username || '').trim();
+    const fluxerId = String(record?.fluxer_id || '').trim();
+
+    if (discordName || discordId) {
+      parts.push(`Discord @${discordName || 'linked'}${discordId ? ` · ${discordId}` : ''}`);
+    }
+    if (fluxerName || fluxerId) {
+      parts.push(`Fluxer @${fluxerName || 'linked'}${fluxerId ? ` · ${fluxerId}` : ''}`);
+    }
+    return parts.length ? parts.join(' / ') : '未绑定身份';
   }
 
   function setLoanError(message) {
@@ -557,7 +566,7 @@
       return `
         <tr>
           <td><span class="admin-cert">${escapeHTML(record.application_id || '—')}</span></td>
-          <td><span class="admin-depositor">${escapeHTML(record.applicant || '—')}</span><span class="admin-account">${escapeHTML(record.company || '无公司')}</span><span class="admin-discord">${escapeHTML(discordLabel(record))}</span></td>
+          <td><span class="admin-depositor">${escapeHTML(record.applicant || '—')}</span><span class="admin-account">${escapeHTML(record.company || '无公司')}</span><span class="admin-discord">${escapeHTML(identityLabel(record))}</span></td>
           <td><span class="admin-money">${formatNumber(record.amount)} DC</span></td>
           <td><span class="admin-money">${escapeHTML(String(record.term_weeks || '—'))} 周 · ${rate}%</span></td>
           <td><span class="admin-money">${formatNumber(record.total_repayment)} DC</span></td>
@@ -679,7 +688,7 @@
     if (els.detailId) els.detailId.value = record.id;
     if (els.detailCertificate) els.detailCertificate.textContent = record.certificate_id || '—';
     if (els.detailCreated) els.detailCreated.textContent = `提交于 ${formatDateTime(record.created_at)}`;
-    if (els.detailDiscord) els.detailDiscord.textContent = discordLabel(record);
+    if (els.detailDiscord) els.detailDiscord.textContent = identityLabel(record);
     if (els.detailDepositor) els.detailDepositor.value = record.depositor || '';
     if (els.detailAccount) els.detailAccount.value = record.settlement_account || '';
     if (els.detailPrincipal) els.detailPrincipal.value = Number(record.principal || 0);
