@@ -19,7 +19,7 @@
     ? {
         loading: 'Checking your login session…',
         signInTitle: 'Sign in to apply',
-        signInBody: 'Use Discord or Fluxer. Your account identity is attached to the application.',
+        signInBody: 'Use Discord. Your Discord identity is attached to the application.',
         discordButton: 'Continue with Discord',
         fluxerButton: 'Continue with Fluxer',
         fluxerEnglishBlocked: 'Fluxer login is only available on the Chinese site.',
