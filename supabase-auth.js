@@ -10,9 +10,9 @@
 
   const config = window.EFB_SUPABASE || {};
   const required = config.discordAuthRequired !== false;
-  const fluxerEnabled = config.fluxerAuthEnabled !== false;
-  const functionsBase = String(config.functionsUrl || `${config.url}/functions/v1`).replace(/\/$/, '');
   const english = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+  const fluxerEnabled = config.fluxerAuthEnabled !== false && !english;
+  const functionsBase = String(config.functionsUrl || `${config.url}/functions/v1`).replace(/\/$/, '');
   const providerStorageKey = 'efb-auth-provider';
 
   const copy = english
@@ -22,6 +22,7 @@
         signInBody: 'Use Discord or Fluxer. Your account identity is attached to the application.',
         discordButton: 'Continue with Discord',
         fluxerButton: 'Continue with Fluxer',
+        fluxerEnglishBlocked: 'Fluxer login is only available on the Chinese site.',
         signedBody: 'This account can submit bank applications.',
         signOut: 'Sign out',
         bindDiscord: 'Bind Discord',
@@ -38,14 +39,15 @@
         linkFluxerError: 'Could not link Fluxer to this account.',
         fluxerLinked: 'Fluxer has been linked to this account.',
         discordLinked: 'Discord has been linked to this account.',
-        providerError: 'Provider login failed. Please try again.'
+        providerError: 'Provider login failed. Please try again.',
+        fluxerEnglishBlocked: 'Fluxer login is only available on the Chinese site.'
       }
     : {
         loading: '正在验证登录会话…',
         signInTitle: '申请前请先登录',
         signInBody: '使用 Discord 或 Fluxer 登录。提交申请时会自动绑定当前账户身份。',
         discordButton: '使用 Discord 登录',
-        fluxerButton: '使用 Fluxer 登录',
+        fluxerButton: '使用 PrUn 中文论坛账户登录',
         signedBody: '当前账户可以提交银行申请。',
         signOut: '退出登录',
         bindDiscord: '绑定 Discord',
@@ -366,7 +368,8 @@
 
   function signInFluxer() {
     if (!fluxerEnabled) {
-      lastError = copy.loginError;
+      lastError = copy.fluxerEnglishBlocked;
+      linkError = copy.fluxerEnglishBlocked;
       renderAll();
       return;
     }
@@ -382,6 +385,11 @@
   }
 
   async function linkFluxer() {
+    if (!fluxerEnabled) {
+      linkError = copy.fluxerEnglishBlocked;
+      renderAll();
+      return;
+    }
     const token = await getCurrentAccessToken();
     if (!token) {
       lastError = copy.sessionError;
@@ -451,6 +459,20 @@
     const providerError = params.get('fluxer_error');
 
     if (!code && !link && !providerError) return;
+
+    if (!fluxerEnabled) {
+      params.delete('fluxer_code');
+      params.delete('fluxer_link');
+      params.delete('fluxer_error');
+      const clean = params.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${clean ? `?${clean}` : ''}${window.location.hash}`);
+      lastError = copy.fluxerEnglishBlocked;
+      linkError = copy.fluxerEnglishBlocked;
+      renderAll();
+      announce();
+      return;
+    }
+
     if (code) setProvider('fluxer');
     if (providerError) { lastError = copy.providerError; linkError = copy.providerError; }
     if (link === 'ok') notice = copy.fluxerLinked;
