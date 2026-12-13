@@ -211,6 +211,8 @@
 .discord-auth__button--fluxer {
   background: #d9f4ef;
   color: #063c35;
+  line-height: 1.35;
+  white-space: normal;
 }
 
 .discord-auth__button--fluxer:hover {
