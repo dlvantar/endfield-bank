@@ -1264,14 +1264,15 @@
 /* Discord identity snapshot in admin records. */
 .admin-discord {
   display: block;
-  max-width: 210px;
+  max-width: 290px;
   margin-top: 3px;
   overflow: hidden;
   color: #5865f2;
   font-family: var(--font-mono);
   font-size: 7.5px;
+  line-height: 1.45;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .admin-detail-meta .admin-discord {
