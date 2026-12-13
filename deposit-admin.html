@@ -11,7 +11,7 @@
   <title>联合管理端 · 终末地联合结算银行</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./deposit.css?v=3">
-  <link rel="stylesheet" href="./deposit-admin.css?v=8">
+  <link rel="stylesheet" href="./deposit-admin.css?v=9">
   <script src="./supabase-config.js"></script>
 </head>
 <body>
@@ -232,7 +232,7 @@
       <div class="admin-dialog-head"><div><p class="eyebrow">DEPOSIT RECORD</p><h2 id="detail-title">存单详情</h2></div><button type="button" class="admin-dialog-close" id="detail-close" aria-label="关闭"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
       <form id="detail-form" novalidate>
         <input type="hidden" id="detail-id">
-        <div class="admin-detail-meta"><span id="detail-certificate">—</span><span id="detail-created">—</span><span class="admin-discord" id="detail-discord">未绑定 Discord</span></div>
+        <div class="admin-detail-meta"><span id="detail-certificate">—</span><span id="detail-created">—</span><span class="admin-discord" id="detail-discord">未绑定身份</span></div>
         <div class="form-row">
           <div class="field"><label for="detail-depositor"><span>存款人</span><em class="label-en">DEPOSITOR</em></label><input id="detail-depositor" type="text" maxlength="80" required></div>
           <div class="field"><label for="detail-account"><span>结算账户</span><em class="label-en">ACCOUNT</em></label><input id="detail-account" type="text" maxlength="80" required></div>
@@ -258,6 +258,6 @@
     </div>
   </dialog>
 
-  <script src="./deposit-admin.js?v=9"></script>
+  <script src="./deposit-admin.js?v=10"></script>
 </body>
 </html>
