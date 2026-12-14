@@ -7728,7 +7728,7 @@ textarea:focus-visible {
   color: var(--ink);
 }
 </style>
-  <script src="./supabase-config.js?v=3"></script>
+  <script src="./supabase-config.js?v=4"></script>
   <link rel="stylesheet" href="./discord-auth.css?v=3">
 </head>
 <body>
@@ -8845,6 +8845,7 @@ textarea:focus-visible {
 
   <script src="./supabase-js.js?v=1"></script>
   <script src="./supabase-auth.js?v=5"></script>
+  <script src="./restricted-member.js?v=1"></script>
 
   <script>
 (() => {
@@ -10171,6 +10172,11 @@ textarea:focus-visible {
         showApplicationReceipt(data, receipt);
       } catch (error) {
         const message = error.message || '借款申请提交失败，请稍后重试。';
+        if (window.EFB_RESTRICTED && window.EFB_RESTRICTED.matches(message)) {
+          setSubmitStatus('', 'pending');
+          window.EFB_RESTRICTED.show();
+          return;
+        }
         setSubmitStatus(`提交失败：${message}`, 'error');
         submitStatus?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
         if (formAlert) {
