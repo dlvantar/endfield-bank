@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <link rel="alternate" hreflang="en" href="./deposit-en.html">
   <script>document.documentElement.classList.add('js');</script>
-  <link rel="stylesheet" href="./deposit.css?v=3">
+  <link rel="stylesheet" href="./deposit.css?v=4">
   <link rel="stylesheet" href="./discord-auth.css?v=3">
 </head>
 <body>
@@ -182,6 +182,34 @@
           <div class="deposit-terms"><h3>活期存单说明</h3><p>本页面为终末地联合结算银行的视觉与交互演示。活期存单周利率 <span id="deposit-terms-rate">2.00%</span> 为示意数据，不构成真实存款、投资或收益承诺。利息按周计算，资金可随时支取，具体以最终存单条款为准。</p><p>所有提交将写入 Supabase 审核队列，并由 Supabase 后端触发邮件通知。请勿在备注中填写真实账户密码或其他敏感凭证。</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
         </section>
 
+        <section class="section certificate-book" id="certificate-book" aria-labelledby="certificate-book-title">
+          <header class="section-head">
+            <span class="section-number" aria-hidden="true">03</span>
+            <div class="section-heading"><p class="eyebrow">CERTIFICATE BOOK / 已开立存单</p><h2 id="certificate-book-title">存单一览</h2></div>
+            <div class="section-side"><span class="live-inline">PUBLIC REGISTER / EFB-DP</span><p>已开立存单的脱敏公开索引。本金与利息按起息日计算，仅供查阅。</p></div>
+          </header>
+          <div class="certificate-book__panel">
+            <div class="certificate-book__bar">
+              <div class="certificate-book__title"><span>JOINT CLEARING / ISSUED CERTIFICATES</span><b>联合清算活期存单</b></div>
+              <div class="certificate-book__stats">
+                <div><span>在册</span><b id="certificate-count">—</b></div>
+                <div><span>本金合计</span><b id="certificate-principal">—</b></div>
+                <div><span>累计利息</span><b id="certificate-interest">—</b></div>
+              </div>
+              <button class="certificate-book__refresh" id="certificate-refresh" type="button"><span>刷新</span><em>REFRESH</em></button>
+            </div>
+            <div class="certificate-book__scroll">
+              <table class="certificate-book__table">
+                <caption class="certificate-book__caption">已开立存单公开索引</caption>
+                <thead><tr><th scope="col">存单编号</th><th scope="col">存款人</th><th scope="col">本金 / DC</th><th scope="col">周利率</th><th scope="col">每周利息</th><th scope="col">累计利息</th><th scope="col">本息合计</th><th scope="col">起息日</th></tr></thead>
+                <tbody id="certificate-book-body"></tbody>
+              </table>
+            </div>
+            <p class="certificate-book__state" id="certificate-book-state" role="status" aria-live="polite">正在读取存单索引…</p>
+            <div class="certificate-book__foot"><span>利息自起息日起按日折算；仅显示状态为“已开立”的存单。</span><span>DATA / SECURE LEDGER 07</span></div>
+          </div>
+        </section>
+
         <footer class="page-footer"><div class="footer-brand"><b>ENDFIELD SETTLEMENT BANK</b><span>终末地联合结算银行 · 联合清算网络节点 07</span></div><div class="footer-grid" aria-hidden="true"></div><p class="footer-disclaimer">本页面为视觉与交互演示，数据均为虚构，不构成真实存款、借贷或投资建议。所有金额以调度券（DC）计。</p><div class="footer-meta"><span>© 2026 EFB</span><span>SECURE / AES-256</span></div></footer>
       </main>
     </div>
@@ -197,9 +225,9 @@
     </div>
   </dialog>
 
-  <script src="./supabase-config.js?v=3"></script>
+  <script src="./supabase-config.js?v=4"></script>
   <script src="./supabase-js.js?v=1"></script>
   <script src="./supabase-auth.js?v=5"></script>
-  <script src="./deposit.js?v=8"></script>
+  <script src="./deposit.js?v=9"></script>
 </body>
 </html>
