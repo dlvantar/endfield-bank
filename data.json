@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-14T04:45:40.044Z",
+  "savedAt": "2026-12-14T14:30:17.980Z",
   "data": {
     "operator": {
       "name": "1",
@@ -107,6 +107,24 @@
         "nextPayment": 540000,
         "signed": "2026.12.14",
         "purpose": "发展贷款"
+      },
+      {
+        "id": "A16YGUX",
+        "borrower": "Shining_Empire",
+        "borrowerId": "004",
+        "company": "贩人口规划局",
+        "companyCode": "OO",
+        "amount": 3000000,
+        "term": 4,
+        "rate": 3,
+        "repaid": 0,
+        "progress": 1,
+        "status": "normal",
+        "period": "1",
+        "nextDue": "12/21",
+        "nextPayment": 840000,
+        "signed": "2026.12.14",
+        "purpose": "FK-794b的开采水资源建设"
       }
     ],
     "application": {
