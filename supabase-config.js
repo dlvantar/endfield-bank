@@ -7,6 +7,7 @@ window.EFB_SUPABASE = Object.freeze({
   key: 'sb_publishable_-ht-WuXT7ZnwoyjnZRkk5A_7M3YRNZ6',
   settingsTable: 'deposit_settings',
   depositsTable: 'deposits',
+  certificateBookTable: 'deposit_certificate_book',
   functionsUrl: 'https://qydnwxnpcmroktxcpgjf.supabase.co/functions/v1',
 
   // Public applications require a Discord or Fluxer identity via Supabase Auth.
