@@ -713,6 +713,11 @@
         loadCertificateBook();
       } catch (error) {
         const message = error.message || (EN ? 'Unable to submit the deposit instruction.' : '无法提交存单申请。');
+        if (window.EFB_RESTRICTED && window.EFB_RESTRICTED.matches(message)) {
+          setSubmitStatus('', 'pending');
+          window.EFB_RESTRICTED.show();
+          return;
+        }
         setSubmitStatus(COPY.failed(message), 'error');
         showFormAlert(COPY.notSentAlert);
         submitStatus?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
