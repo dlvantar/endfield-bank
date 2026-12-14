@@ -35,6 +35,14 @@
     funded: '已放款'
   };
 
+  const MATERIAL_STATUS_LABELS = {
+    submitted: '待确认',
+    confirmed: '已确认',
+    preparing: '备货中',
+    delivered: '已交付',
+    cancelled: '已取消'
+  };
+
   const els = {
     loginView: $('#admin-login-view'),
     consoleView: $('#admin-console-view'),
@@ -75,6 +83,18 @@
     settingsStatus: $('#settings-status'),
     loansView: $('#admin-view-loans'),
     siteView: $('#admin-view-site'),
+    materialsView: $('#admin-view-materials'),
+    materialSearch: $('#material-search'),
+    materialStatusFilter: $('#material-status-filter'),
+    materialsRefresh: $('#materials-refresh'),
+    materialsBody: $('#material-orders-body'),
+    materialsEmpty: $('#material-orders-empty'),
+    materialsLoading: $('#material-orders-loading'),
+    materialsError: $('#material-orders-error'),
+    materialStatTotal: $('#material-stat-total'),
+    materialStatSubmitted: $('#material-stat-submitted'),
+    materialStatActive: $('#material-stat-active'),
+    materialStatTotalDc: $('#material-stat-total-dc'),
     loansBody: $('#loans-body'),
     loansEmpty: $('#loans-empty'),
     loansLoading: $('#loans-loading'),
@@ -110,6 +130,7 @@
   let deposits = [];
   let settings = null;
   let loanApplications = [];
+  let materialOrders = [];
   let activeView = 'deposits';
   let activeDetail = null;
   let loading = false;
@@ -419,7 +440,8 @@
       els.userEmail.title = '32 位动态密钥已验证';
     }
     setLoginError('');
-    switchView('deposits', false);
+    const requestedView = new URLSearchParams(window.location.search).get('view');
+    switchView(requestedView || 'deposits', false);
     await loadData();
   }
 
@@ -431,12 +453,13 @@
 
   function switchView(view, scroll = true) {
     if (!keySessionActive()) return;
-    const allowed = ['deposits', 'settings', 'loans', 'site'];
+    const allowed = ['deposits', 'settings', 'loans', 'materials', 'site'];
     activeView = allowed.indexOf(view) >= 0 ? view : 'deposits';
     setNavActive(activeView);
     setHidden(els.depositsView, activeView !== 'deposits');
     setHidden(els.settingsView, activeView !== 'settings');
     setHidden(els.loansView, activeView !== 'loans');
+    setHidden(els.materialsView, activeView !== 'materials');
     setHidden(els.siteView, activeView !== 'site');
     if (activeView === 'site') loadLoanSiteFrame();
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -529,6 +552,92 @@
       parts.push(`Fluxer @${fluxerName || 'linked'}${fluxerId ? ` · ${fluxerId}` : ''}`);
     }
     return parts.length ? parts.join(' / ') : '未绑定身份';
+  }
+
+  function setMaterialError(message) {
+    if (!els.materialsError) return;
+    els.materialsError.hidden = !message;
+    const text = els.materialsError.querySelector('p');
+    if (text) text.textContent = message || '';
+  }
+
+  function materialStatusOptions(selected) {
+    return Object.keys(MATERIAL_STATUS_LABELS).map((status) => (
+      `<option value="${status}"${status === selected ? ' selected' : ''}>${MATERIAL_STATUS_LABELS[status]}</option>`
+    )).join('');
+  }
+
+  function filteredMaterialOrders() {
+    const search = String(els.materialSearch?.value || '').trim().toLowerCase();
+    const status = els.materialStatusFilter?.value || 'all';
+    return materialOrders.filter((record) => {
+      if (status !== 'all' && record.status !== status) return false;
+      if (!search) return true;
+      return [
+        record.order_no,
+        record.buyer_name,
+        record.delivery_node,
+        record.discord_username,
+        record.fluxer_username
+      ].filter(Boolean).join(' ').toLowerCase().includes(search);
+    });
+  }
+
+  function renderMaterialStats() {
+    const submitted = materialOrders.filter((record) => record.status === 'submitted').length;
+    const active = materialOrders.filter((record) => ['confirmed', 'preparing'].includes(record.status)).length;
+    const totalDc = materialOrders.reduce((sum, record) => sum + (Number(record.total_dc) || 0), 0);
+    if (els.materialStatTotal) els.materialStatTotal.textContent = String(materialOrders.length);
+    if (els.materialStatSubmitted) els.materialStatSubmitted.textContent = String(submitted);
+    if (els.materialStatActive) els.materialStatActive.textContent = String(active);
+    if (els.materialStatTotalDc) els.materialStatTotalDc.textContent = `${formatNumber(totalDc)} DC`;
+  }
+
+  function renderMaterialTable() {
+    if (!els.materialsBody) return;
+    const rows = filteredMaterialOrders();
+    renderMaterialStats();
+    els.materialsBody.innerHTML = rows.map((record) => {
+      const items = Array.isArray(record.items) ? record.items : [];
+      const itemHtml = items.map((item) => (
+        `<span class="admin-material-item"><b>${escapeHTML(item.code || '—')}</b> × ${Number(item.qty) || 0}</span>`
+      )).join('') || '<span class="admin-material-note">—</span>';
+      return `
+        <tr>
+          <td><span class="admin-cert">${escapeHTML(record.order_no || '—')}</span><span class="admin-account">${escapeHTML(record.auth_provider === 'fluxer' ? 'FLUXER / PRUN' : 'DISCORD')}</span></td>
+          <td><span class="admin-depositor">${escapeHTML(record.buyer_name || '—')}</span><span class="admin-account">${escapeHTML(record.delivery_node || '—')}</span>${record.notes ? `<span class="admin-material-note">${escapeHTML(record.notes)}</span>` : ''}</td>
+          <td><span class="admin-discord">${escapeHTML(identityLabel(record))}</span></td>
+          <td><div class="admin-material-items">${itemHtml}</div></td>
+          <td><span class="admin-money">${formatNumber(record.total_dc)} DC</span></td>
+          <td><select class="admin-loan-status" data-material-id="${escapeHTML(record.id)}" aria-label="更新建材采购单状态">${materialStatusOptions(record.status)}</select></td>
+          <td><span class="admin-money">${formatDateTime(record.created_at)}</span></td>
+        </tr>`;
+    }).join('');
+    if (els.materialsEmpty) els.materialsEmpty.hidden = rows.length > 0 || Boolean(els.materialsLoading && !els.materialsLoading.hidden);
+  }
+
+  async function updateMaterialStatus(id, status) {
+    setMaterialError('');
+    try {
+      const updated = await rest(`material_orders?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify({ status })
+      });
+      const record = Array.isArray(updated) ? updated[0] : updated;
+      if (record) {
+        materialOrders = materialOrders.map((item) => String(item.id) === String(record.id) ? record : item);
+      } else {
+        materialOrders = materialOrders.map((item) => String(item.id) === String(id) ? { ...item, status } : item);
+      }
+      renderMaterialTable();
+    } catch (error) {
+      setMaterialError(error.message || '建材采购单状态更新失败。');
+      renderMaterialTable();
+    }
   }
 
   function setLoanError(message) {
@@ -648,6 +757,18 @@
         if (els.loansLoading) els.loansLoading.hidden = true;
       }
       renderLoanTable();
+      if (els.materialsLoading) els.materialsLoading.hidden = false;
+      try {
+        const materialRows = await rest('material_orders?select=*&order=created_at.desc');
+        materialOrders = Array.isArray(materialRows) ? materialRows : [];
+        setMaterialError('');
+      } catch (materialError) {
+        materialOrders = [];
+        setMaterialError(materialError.message || '建材采购单加载失败。');
+      } finally {
+        if (els.materialsLoading) els.materialsLoading.hidden = true;
+      }
+      renderMaterialTable();
       if (els.lastRefresh) els.lastRefresh.textContent = `同步于 ${todayLabel()}`;
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
@@ -895,6 +1016,7 @@
         deposits = [];
         settings = null;
         loanApplications = [];
+        materialOrders = [];
         showKeyLogin('');
       });
     }
@@ -923,6 +1045,17 @@
         const button = event.target.closest('[data-loan-delete]');
         if (!button) return;
         deleteLoan(button.dataset.loanDelete);
+      });
+    }
+
+    if (els.materialSearch) els.materialSearch.addEventListener('input', renderMaterialTable);
+    if (els.materialStatusFilter) els.materialStatusFilter.addEventListener('change', renderMaterialTable);
+    if (els.materialsRefresh) els.materialsRefresh.addEventListener('click', loadData);
+    if (els.materialsBody) {
+      els.materialsBody.addEventListener('change', (event) => {
+        const select = event.target.closest('.admin-loan-status');
+        if (!select) return;
+        updateMaterialStatus(select.dataset.materialId, select.value);
       });
     }
 
@@ -969,6 +1102,7 @@
     window.setInterval(() => {
       if (!keySessionActive()) return;
       if (activeView === 'deposits') renderTable();
+      if (activeView === 'materials') renderMaterialTable();
       if (activeDetail) updateDetailAccrual(activeDetail);
     }, 60000);
 
