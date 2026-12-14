@@ -1280,3 +1280,57 @@
   max-width: none;
   margin: 0;
 }
+
+/* ============================================================
+   Materials orders / unified admin
+   ============================================================ */
+.admin-material-table {
+  min-width: 1180px;
+}
+
+.admin-material-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 260px;
+}
+
+.admin-material-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.admin-material-item b {
+  color: var(--ink);
+  font-family: var(--font-tech);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-material-note {
+  display: block;
+  max-width: 230px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
+.admin-material-table .admin-loan-status {
+  min-width: 112px;
+}
+
+@media (max-width: 760px) {
+  .admin-material-items {
+    max-width: 210px;
+  }
+}
