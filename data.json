@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-13T15:10:54.528Z",
+  "savedAt": "2026-12-14T04:44:37.775Z",
   "data": {
     "operator": {
       "name": "1",
@@ -89,6 +89,24 @@
         "nextPayment": 560000,
         "signed": "2026.12.13",
         "purpose": "印钞机（不知道在印什么）"
+      },
+      {
+        "id": "N1W7L0Z",
+        "borrower": "fosknat",
+        "borrowerId": "003",
+        "company": "WREZB",
+        "companyCode": "RHI",
+        "amount": 4000000,
+        "term": 8,
+        "rate": 1,
+        "repaid": 0,
+        "progress": 1,
+        "status": "normal",
+        "period": "1",
+        "nextDue": "12/21",
+        "nextPayment": 540000,
+        "signed": "2026.12.14",
+        "purpose": "发展贷款"
       }
     ],
     "application": {
