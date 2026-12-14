@@ -223,7 +223,7 @@
               <div class="admin-panel-head">
                 <div><p class="eyebrow">MATERIAL ORDERS / PROCUREMENT</p><h2 id="material-orders-title">建材采购单</h2></div>
                 <div class="admin-toolbar">
-                  <label class="admin-search"><svg aria-hidden="true"><use href="#i-search"></use></svg><input id="material-search" type="search" placeholder="搜索采购单 / 采购方 / 收货节点" aria-label="搜索建材采购单"></label>
+                  <label class="admin-search"><svg aria-hidden="true"><use href="#i-search"></use></svg><input id="material-search" type="search" placeholder="搜索采购单 / 采购方 / 公司代码 / 收货节点" aria-label="搜索建材采购单"></label>
                   <select id="material-status-filter" class="admin-select" aria-label="按建材采购单状态筛选"><option value="all">全部状态</option><option value="submitted">待确认</option><option value="confirmed">已确认</option><option value="preparing">备货中</option><option value="delivered">已交付</option><option value="cancelled">已取消</option></select>
                   <button type="button" class="admin-refresh" id="materials-refresh" aria-label="刷新建材采购单" title="刷新建材采购单"><svg aria-hidden="true"><use href="#i-refresh"></use></svg></button>
                 </div>
@@ -237,7 +237,7 @@
               <div class="form-alert admin-list-error" id="material-orders-error" role="alert" hidden><span aria-hidden="true">!</span><p></p></div>
               <div class="admin-table-wrap">
                 <table class="admin-table admin-material-table">
-                  <thead><tr><th>采购单</th><th>采购方 / 收货节点</th><th>身份</th><th>材料</th><th>合计</th><th>状态</th><th>提交时间</th></tr></thead>
+                  <thead><tr><th>采购单</th><th>采购方 / 公司代码 / 收货节点</th><th>身份</th><th>材料</th><th>合计</th><th>状态</th><th>提交时间</th></tr></thead>
                   <tbody id="material-orders-body"></tbody>
                 </table>
                 <div class="admin-empty" id="material-orders-empty" hidden><span aria-hidden="true">///</span><p>暂无符合条件的建材采购单。</p></div>
@@ -292,6 +292,6 @@
     </div>
   </dialog>
 
-  <script src="./deposit-admin.js?v=11"></script>
+  <script src="./deposit-admin.js?v=12"></script>
 </body>
 </html>
