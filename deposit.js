@@ -121,6 +121,9 @@
   const botcheckInput = $('#deposit-botcheck');
   const successDialog = $('#deposit-success-dialog');
   const submitAnother = $('#deposit-submit-another');
+  const certificateBookBody = $('#certificate-book-body');
+  const certificateBookState = $('#certificate-book-state');
+  const certificateBookRefresh = $('#certificate-refresh');
 
   const errorMap = {
     depositor: { input: depositorInput, error: $('#depositor-error') },
@@ -430,6 +433,135 @@
     if (form) form.setAttribute('aria-busy', String(submitting));
   }
 
+  const certificateNumberFormat = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  });
+  const certificateMoneyFormat = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+
+  function certificateMoney(value, digits = 2) {
+    const formatter = digits === 0 ? certificateNumberFormat : certificateMoneyFormat;
+    return formatter.format(Number(value) || 0);
+  }
+
+  function certificateDate(value) {
+    const raw = String(value || '');
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+    return match ? `${match[1]}.${match[2]}.${match[3]}` : '—';
+  }
+
+  function setCertificateBookState(message, isError = false) {
+    if (!certificateBookState) return;
+    certificateBookState.hidden = !message;
+    certificateBookState.textContent = message || '';
+    certificateBookState.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function certificateCell(tag, className, text) {
+    const cell = document.createElement(tag);
+    if (className) cell.className = className;
+    if (text !== undefined) cell.textContent = text;
+    return cell;
+  }
+
+  function renderCertificateBook(rows) {
+    if (!certificateBookBody) return;
+    certificateBookBody.replaceChildren();
+    const totalPrincipal = rows.reduce((sum, row) => sum + (Number(row.principal) || 0), 0);
+    const totalInterest = rows.reduce((sum, row) => sum + (Number(row.accrued_interest) || 0), 0);
+    setText('certificate-count', String(rows.length));
+    setText('certificate-principal', `${certificateMoney(totalPrincipal, 0)} DC`);
+    setText('certificate-interest', `${certificateMoney(totalInterest, 2)} DC`);
+
+    if (!rows.length) {
+      setCertificateBookState(EN ? 'No issued certificates yet.' : '暂无已开立的存单。');
+      return;
+    }
+
+    rows.forEach((row) => {
+      const tr = document.createElement('tr');
+
+      const idCell = document.createElement('td');
+      const id = document.createElement('div');
+      id.className = 'certificate-book__id';
+      const idText = document.createElement('b');
+      idText.textContent = String(row.certificate_id || '—');
+      const idState = document.createElement('span');
+      idState.textContent = EN ? 'ISSUED' : '已开立';
+      id.append(idText, idState);
+      idCell.appendChild(id);
+      tr.appendChild(idCell);
+
+      tr.appendChild(certificateCell('td', 'certificate-book__depositor', String(row.depositor_masked || '—')));
+
+      const principal = certificateCell('td', 'certificate-book__num');
+      principal.append(document.createTextNode(certificateMoney(row.principal, 0)));
+      const principalUnit = document.createElement('small');
+      principalUnit.textContent = ' DC';
+      principal.appendChild(principalUnit);
+      tr.appendChild(principal);
+
+      tr.appendChild(certificateCell('td', 'certificate-book__rate', `${formatRate(row.weekly_rate)}%`));
+      tr.appendChild(certificateCell('td', 'certificate-book__interest', `${certificateMoney(row.weekly_interest, 2)} DC`));
+
+      const accrued = certificateCell('td', 'certificate-book__accrued');
+      accrued.appendChild(document.createTextNode(`${certificateMoney(row.accrued_interest, 2)} DC`));
+      const accruedNote = document.createElement('small');
+      accruedNote.textContent = `${Number(row.days_elapsed) || 0} ${EN ? 'DAYS' : '天'}`;
+      accrued.appendChild(accruedNote);
+      tr.appendChild(accrued);
+
+      tr.appendChild(certificateCell('td', 'certificate-book__total', `${certificateMoney(row.total_value, 2)} DC`));
+      tr.appendChild(certificateCell('td', 'certificate-book__date', certificateDate(row.value_date)));
+      certificateBookBody.appendChild(tr);
+    });
+    setCertificateBookState('');
+  }
+
+  async function loadCertificateBook() {
+    if (!certificateBookBody) return;
+    if (!SUPABASE || !SUPABASE.url || !SUPABASE.key) {
+      setCertificateBookState(EN ? 'The certificate database is not configured.' : '存单数据库尚未配置。', true);
+      return;
+    }
+    const table = SUPABASE.certificateBookTable || 'deposit_certificate_book';
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), SUPABASE_TIMEOUT);
+    if (certificateBookRefresh) {
+      certificateBookRefresh.disabled = true;
+      certificateBookRefresh.setAttribute('aria-busy', 'true');
+    }
+    setCertificateBookState(EN ? 'Reading certificate index…' : '正在读取存单索引…');
+    try {
+      const response = await fetch(`${SUPABASE.url}/rest/v1/${table}?select=certificate_id,depositor_masked,principal,weekly_rate,weekly_interest,value_date,days_elapsed,accrued_interest,total_value&order=value_date.desc,certificate_id.desc`, {
+        headers: { apikey: SUPABASE.key, Accept: 'application/json' },
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        if (response.status === 404) throw new Error(EN ? 'Certificate book is not enabled yet. Run supabase-deposit-book.sql.' : '存单簿尚未启用，请执行 supabase-deposit-book.sql。');
+        if (response.status === 401 || response.status === 403) throw new Error(EN ? 'Certificate book access is not permitted.' : '存单簿读取权限未开放。');
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const rows = await response.json();
+      renderCertificateBook(Array.isArray(rows) ? rows : []);
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        setCertificateBookState(EN ? 'Certificate index request timed out. Try again.' : '存单索引读取超时，请重试。', true);
+      } else {
+        setCertificateBookState(error.message || (EN ? 'Unable to read the certificate index.' : '无法读取存单索引。'), true);
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      if (certificateBookRefresh) {
+        certificateBookRefresh.disabled = false;
+        certificateBookRefresh.setAttribute('aria-busy', 'false');
+      }
+    }
+  }
+
   async function saveDeposit(data, receipt) {
     if (!SUPABASE || !SUPABASE.url || !SUPABASE.key || !SUPABASE.depositsTable) {
       throw new Error(COPY.dbUnavailable);
@@ -578,6 +710,7 @@
         await saveDeposit(data, receipt);
         setSubmitStatus(COPY.sent, 'success');
         showReceipt(data, receipt);
+        loadCertificateBook();
       } catch (error) {
         const message = error.message || (EN ? 'Unable to submit the deposit instruction.' : '无法提交存单申请。');
         setSubmitStatus(COPY.failed(message), 'error');
@@ -621,6 +754,10 @@
     wireForm();
     wireDialogs();
     loadRemoteSettings();
+    loadCertificateBook();
+    if (certificateBookRefresh) {
+      certificateBookRefresh.addEventListener('click', loadCertificateBook);
+    }
   }
 
   init();
