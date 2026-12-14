@@ -576,6 +576,7 @@
       return [
         record.order_no,
         record.buyer_name,
+        record.company_code,
         record.delivery_node,
         record.discord_username,
         record.fluxer_username
@@ -605,7 +606,7 @@
       return `
         <tr>
           <td><span class="admin-cert">${escapeHTML(record.order_no || '—')}</span><span class="admin-account">${escapeHTML(record.auth_provider === 'fluxer' ? 'FLUXER / PRUN' : 'DISCORD')}</span></td>
-          <td><span class="admin-depositor">${escapeHTML(record.buyer_name || '—')}</span><span class="admin-account">${escapeHTML(record.delivery_node || '—')}</span>${record.notes ? `<span class="admin-material-note">${escapeHTML(record.notes)}</span>` : ''}</td>
+          <td><span class="admin-depositor">${escapeHTML(record.buyer_name || '—')}</span><span class="admin-account">公司代码 / CODE · ${escapeHTML(record.company_code || '—')}</span><span class="admin-account">收货节点 / NODE · ${escapeHTML(record.delivery_node || '—')}</span>${record.notes ? `<span class="admin-material-note">${escapeHTML(record.notes)}</span>` : ''}</td>
           <td><span class="admin-discord">${escapeHTML(identityLabel(record))}</span></td>
           <td><div class="admin-material-items">${itemHtml}</div></td>
           <td><span class="admin-money">${formatNumber(record.total_dc)} DC</span></td>
