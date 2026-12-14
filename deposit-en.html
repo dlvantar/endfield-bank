@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M0 0h34L48 14v34H14L0 34Z' fill='%23e8c94b'/%3E%3Cpath d='M10 12h20v5H15v5h12v5H15v9h-5V12Z' fill='%23121514'/%3E%3Cpath d='M33 12h5v20h-5z' fill='%23121514'/%3E%3C/svg%3E">
   <link rel="alternate" hreflang="zh-CN" href="./deposit.html">
   <script>document.documentElement.classList.add('js');</script>
-  <link rel="stylesheet" href="./deposit.css?v=3">
+  <link rel="stylesheet" href="./deposit.css?v=4">
   <link rel="stylesheet" href="./discord-auth.css?v=3">
 </head>
 <body>
@@ -181,6 +181,34 @@
           <div class="deposit-terms"><h3>Demand deposit notes</h3><p>This page is a visual and interaction demo for Endfield Settlement Bank. The <span id="deposit-terms-rate">2.00%</span> weekly demand deposit rate is illustrative and does not constitute a real deposit, investment or yield promise. Interest accrues weekly and funds remain available for withdrawal.</p><p>All submissions are stored in the Supabase review queue and trigger a backend email notification. Do not enter real account passwords or other sensitive credentials in the notes field.</p><p class="deposit-settings-notice" id="deposit-settings-notice" hidden></p></div>
         </section>
 
+        <section class="section certificate-book" id="certificate-book" aria-labelledby="certificate-book-title">
+          <header class="section-head">
+            <span class="section-number" aria-hidden="true">03</span>
+            <div class="section-heading"><p class="eyebrow">CERTIFICATE BOOK / ISSUED DEPOSITS</p><h2 id="certificate-book-title">Issued certificates</h2></div>
+            <div class="section-side"><span class="live-inline">PUBLIC REGISTER / EFB-DP</span><p>A masked public index of issued demand certificates. Principal and interest accrue from the value date.</p></div>
+          </header>
+          <div class="certificate-book__panel">
+            <div class="certificate-book__bar">
+              <div class="certificate-book__title"><span>JOINT CLEARING / ISSUED CERTIFICATES</span><b>Joint Clearing Demand Deposit</b></div>
+              <div class="certificate-book__stats">
+                <div><span>IN BOOK</span><b id="certificate-count">—</b></div>
+                <div><span>TOTAL PRINCIPAL</span><b id="certificate-principal">—</b></div>
+                <div><span>ACCRUED INTEREST</span><b id="certificate-interest">—</b></div>
+              </div>
+              <button class="certificate-book__refresh" id="certificate-refresh" type="button"><span>Refresh</span><em>REFRESH</em></button>
+            </div>
+            <div class="certificate-book__scroll">
+              <table class="certificate-book__table">
+                <caption class="certificate-book__caption">Public index of issued certificates</caption>
+                <thead><tr><th scope="col">Certificate</th><th scope="col">Depositor</th><th scope="col">Principal / DC</th><th scope="col">Weekly rate</th><th scope="col">Weekly interest</th><th scope="col">Accrued interest</th><th scope="col">Total value</th><th scope="col">Value date</th></tr></thead>
+                <tbody id="certificate-book-body"></tbody>
+              </table>
+            </div>
+            <p class="certificate-book__state" id="certificate-book-state" role="status" aria-live="polite">Reading certificate index…</p>
+            <div class="certificate-book__foot"><span>Interest is pro-rated daily from the value date. Only ISSUED certificates are shown.</span><span>DATA / SECURE LEDGER 07</span></div>
+          </div>
+        </section>
+
         <footer class="page-footer"><div class="footer-brand"><b>ENDFIELD SETTLEMENT BANK</b><span>Endfield Settlement Bank · Joint Clearing Network Node 07</span></div><div class="footer-grid" aria-hidden="true"></div><p class="footer-disclaimer">This page is a visual and interaction demo. All data is fictional and does not constitute real deposit, lending or investment advice. Amounts are in Dispatch Credit (DC).</p><div class="footer-meta"><span>© 2026 EFB</span><span>SECURE / AES-256</span></div></footer>
       </main>
     </div>
@@ -196,9 +224,9 @@
     </div>
   </dialog>
 
-  <script src="./supabase-config.js?v=3"></script>
+  <script src="./supabase-config.js?v=4"></script>
   <script src="./supabase-js.js?v=1"></script>
   <script src="./supabase-auth.js?v=5"></script>
-  <script src="./deposit.js?v=8"></script>
+  <script src="./deposit.js?v=9"></script>
 </body>
 </html>
