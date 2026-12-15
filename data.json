@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-15T14:18:28.171Z",
+  "savedAt": "2026-12-15T14:18:33.117Z",
   "data": {
     "operator": {
       "name": "1",
@@ -64,7 +64,7 @@
         "term": 8,
         "rate": 1,
         "repaid": 393600,
-        "progress": 12,
+        "progress": 13,
         "status": "normal",
         "period": "2",
         "nextDue": "2026.12.22",
