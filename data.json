@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-14T14:30:30.253Z",
+  "savedAt": "2026-12-15T14:18:28.171Z",
   "data": {
     "operator": {
       "name": "1",
@@ -63,11 +63,11 @@
         "amount": 3200000,
         "term": 8,
         "rate": 1,
-        "repaid": 0,
-        "progress": 0,
+        "repaid": 393600,
+        "progress": 12,
         "status": "normal",
-        "period": "1",
-        "nextDue": "2026.12.15",
+        "period": "2",
+        "nextDue": "2026.12.22",
         "nextPayment": 393600,
         "signed": "2026.12.08",
         "purpose": "新人贷款"
